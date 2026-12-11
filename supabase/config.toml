@@ -1,0 +1,28 @@
+project_id = "kalyan-franchise-portal"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+enable_signup = false
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[functions.submit-enquiry]
+verify_jwt = false
+
+[functions.enquiry-assistant]
+verify_jwt = false
+
+[functions.create-upload-url]
+verify_jwt = false
+
+[functions.admin-export]
+verify_jwt = true

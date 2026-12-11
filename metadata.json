@@ -1,0 +1,6 @@
+{
+  "name": "Kalyan Jewellers Franchise Enquiry",
+  "description": "AI customer enquiry assistant and official Terms & Conditions reference portal for Kalyan Jewellers India Limited franchise enquiries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
