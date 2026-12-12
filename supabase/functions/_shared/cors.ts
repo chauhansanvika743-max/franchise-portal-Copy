@@ -41,7 +41,12 @@ export function isOriginAllowed(origin: string | null): boolean {
     if (host === 'localhost' || host === '127.0.0.1') {
       return true;
     }
-    if (host.endsWith('.run.app') || host.endsWith('.web.app') || host.endsWith('.aistudio.google.com')) {
+    if (
+      host.endsWith('.vercel.app') ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.web.app') ||
+      host.endsWith('.aistudio.google.com')
+    ) {
       return true;
     }
     return false;

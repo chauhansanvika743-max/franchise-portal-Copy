@@ -200,7 +200,12 @@ function resolveBaseUrl(req: express.Request): string {
     return configured.replace(/\/+$/, '');
   }
   const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
-  const host = (req.headers['x-forwarded-host'] as string) || req.get('host') || 'localhost:3000';
+  const host =
+    (req.headers['x-forwarded-host'] as string) ||
+    req.get('host') ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    'localhost:3000';
   return `${proto}://${host}`.replace(/\/+$/, '');
 }
 
@@ -269,6 +274,12 @@ function isAllowedSameOrigin(req: express.Request): boolean {
     const configuredUrl = process.env.APP_URL;
     if (configuredUrl && /^https?:\/\//i.test(configuredUrl) && !configuredUrl.includes('MY_APP_URL')) {
       requestHosts.add(new URL(configuredUrl).host.toLowerCase());
+    }
+    if (process.env.VERCEL_URL) {
+      requestHosts.add(process.env.VERCEL_URL.toLowerCase());
+    }
+    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+      requestHosts.add(process.env.VERCEL_PROJECT_PRODUCTION_URL.toLowerCase());
     }
     return requestHosts.has(originHost);
   } catch {
@@ -495,7 +506,7 @@ function formatUpstreamError(error: unknown): { status: number; message: string 
   };
 }
 
-async function startServer() {
+export async function createApp(): Promise<express.Express> {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -520,8 +531,11 @@ async function startServer() {
     return next();
   });
 
-  // Lightweight gzip compression for compressible text/JSON/XML/JS/CSS payloads
+  // Lightweight gzip compression for standalone Node servers (Vercel Edge handles compression automatically)
   app.use((req, res, next) => {
+    if (process.env.VERCEL === '1') {
+      return next();
+    }
     const acceptEncoding = req.headers['accept-encoding'] || '';
     if (!acceptEncoding.includes('gzip')) {
       return next();
@@ -760,7 +774,9 @@ async function startServer() {
       }
     });
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const cwdDist = path.resolve(process.cwd(), 'dist');
+    const localDist = path.resolve(__dirname, 'dist');
+    const distDir = fs.existsSync(path.join(cwdDist, 'index.html')) ? cwdDist : localDist;
     app.use(
       '/assets',
       express.static(path.join(distDir, 'assets'), {
@@ -803,13 +819,19 @@ async function startServer() {
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${port}`);
-  });
+  return app;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (process.env.VERCEL !== '1') {
+  createApp()
+    .then((app) => {
+      const port = Number(process.env.PORT) || 3000;
+      app.listen(port, '0.0.0.0', () => {
+        console.log(`Server listening on http://0.0.0.0:${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}
