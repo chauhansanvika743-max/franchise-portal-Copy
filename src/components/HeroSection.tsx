@@ -6,12 +6,12 @@ import { trackEvent } from '../utils/analytics';
 
 interface HeroSectionProps {
   onJumpToAssistant: () => void;
-  onNavigate: (path: string) => void;
+  onApplyNow: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   onJumpToAssistant,
-  onNavigate,
+  onApplyNow,
 }) => {
   const [imgError, setImgError] = useState(false);
 
@@ -39,26 +39,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  trackEvent('cta_click', { target: 'ai_assistant', placement: 'hero' });
-                  onJumpToAssistant();
+                  trackEvent('cta_click', { target: 'apply_now', placement: 'hero' });
+                  onApplyNow();
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D4AF63] px-6 py-3 text-sm font-semibold text-[#14110F] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E0BE78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#D4AF63] px-6 py-3 text-sm font-semibold text-[#14110F] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E0BE78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
               >
-                <span>Ask AI Enquiry Assistant</span>
+                <span>APPLY NOW</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <a
-                href="/contact-enquiry"
-                onClick={(e) => {
-                  e.preventDefault();
-                  trackEvent('cta_click', { target: 'contact_enquiry', placement: 'hero' });
-                  onNavigate('/contact-enquiry');
+              <button
+                type="button"
+                onClick={() => {
+                  trackEvent('cta_click', { target: 'ai_assistant', placement: 'hero' });
+                  onJumpToAssistant();
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-[#453B33] px-5 py-2.5 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:border-[#D4AF63] hover:text-[#D4AF63] transition-colors"
+                className="inline-flex min-h-[46px] items-center rounded-lg border border-[#453B33] px-5 py-2.5 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:border-[#D4AF63] hover:text-[#D4AF63] transition-colors cursor-pointer"
               >
-                Prepare Preliminary Enquiry
-              </a>
+                Ask AI Enquiry Assistant
+              </button>
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs leading-relaxed text-[#A89E92]">

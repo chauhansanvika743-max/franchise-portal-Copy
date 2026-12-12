@@ -20,7 +20,9 @@ export interface AssistantApplicantContext {
   name?: string;
   city?: string;
   state?: string;
+  location?: string;
   investmentCategory?: string;
+  investmentCapacity?: string;
   propertyDetails?: string;
   referenceId?: string;
 }

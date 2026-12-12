@@ -1,6 +1,12 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 export const VALID_INVESTMENT_CATEGORIES = new Set([
+  'Tier 1 (₹7,35,70,000 Components / ₹7.5 Crore Document Stated)',
+  'Tier 2 (To be confirmed)',
+  'Tier 3 (To be confirmed)',
+  'Tier 1',
+  'Tier 2',
+  'Tier 3',
   'Tier 1 (Approx. ₹7.5 Crore)',
   'Tier 2 (Approx. ₹2.5 Crore)',
   'Tier 3 (NA — Awaiting Confirmation)',

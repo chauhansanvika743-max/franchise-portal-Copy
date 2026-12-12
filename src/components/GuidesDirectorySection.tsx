@@ -10,7 +10,7 @@ interface GuidesDirectorySectionProps {
 export const GuidesDirectorySection: React.FC<GuidesDirectorySectionProps> = ({
   onNavigate,
 }) => {
-  const guides = SEO_PAGES.filter((p) => p.path !== '/');
+  const guides = SEO_PAGES.filter((p) => p.path !== '/' && p.category !== 'legal');
 
   return (
     <section id="guides" className="border-b border-[#E6DFD1] bg-white">

@@ -13,20 +13,28 @@ interface AuthorityGuideViewProps {
   page: SeoPageConfig;
   onNavigate: (path: string) => void;
   onJumpToAssistant: () => void;
+  onApplyNow: () => void;
   onContextUpdate: (ctx: AssistantApplicantContext) => void;
+  selectedTier?: 'Tier 1' | 'Tier 2' | 'Tier 3';
+  onTierChange?: (tier: 'Tier 1' | 'Tier 2' | 'Tier 3') => void;
 }
 
 export const AuthorityGuideView: React.FC<AuthorityGuideViewProps> = ({
   page,
   onNavigate,
   onJumpToAssistant,
+  onApplyNow,
   onContextUpdate,
+  selectedTier,
+  onTierChange,
 }) => {
-  const guidePages = SEO_PAGES.filter((p) => p.path !== '/');
-  const currentIdx = guidePages.findIndex((p) => p.path === page.path);
+  const guidePages = SEO_PAGES.filter((p) => p.path !== '/' && p.category !== 'legal');
+  const legalPages = SEO_PAGES.filter((p) => p.category === 'legal');
+  const activeSequence = page.category === 'legal' ? legalPages : guidePages;
+  const currentIdx = activeSequence.findIndex((p) => p.path === page.path);
   const nextGuide =
-    currentIdx >= 0 ? guidePages[(currentIdx + 1) % guidePages.length] : guidePages[0];
-  const prevGuide = currentIdx > 0 ? guidePages[currentIdx - 1] : null;
+    currentIdx >= 0 ? activeSequence[(currentIdx + 1) % activeSequence.length] : activeSequence[0];
+  const prevGuide = currentIdx > 0 ? activeSequence[currentIdx - 1] : null;
 
   useEffect(() => {
     trackEvent('guide_view', {
@@ -263,18 +271,63 @@ export const AuthorityGuideView: React.FC<AuthorityGuideViewProps> = ({
                 Ask our multilingual AI Customer Enquiry Assistant in English, Hindi, or Hinglish
                 for immediate answers grounded in the Terms &amp; Conditions.
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  trackEvent('cta_click', { target: 'ai_assistant', source: page.path });
-                  onJumpToAssistant();
-                }}
-                className="mt-5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[#D4AF63] px-4 py-2 text-xs font-semibold text-[#14110F] hover:bg-[#E0BE78] transition-colors cursor-pointer"
-              >
-                <span>Open AI Enquiry Assistant</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="mt-5 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackEvent('cta_click', { target: 'apply_now', source: page.path });
+                    onApplyNow();
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#D4AF63] px-4 py-2 text-xs font-semibold text-[#14110F] hover:bg-[#E0BE78] transition-colors cursor-pointer"
+                >
+                  <span>APPLY NOW</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackEvent('cta_click', { target: 'ai_assistant', source: page.path });
+                    onJumpToAssistant();
+                  }}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#453B33] px-4 py-2 text-xs font-semibold text-white hover:border-[#D4AF63] hover:text-[#D4AF63] transition-colors cursor-pointer"
+                >
+                  <span>Open AI Enquiry Assistant</span>
+                </button>
+              </div>
             </div>
+
+            <nav
+              aria-label="Legal and Privacy Policies"
+              className="rounded-xl border border-[#E6DFD1] bg-white p-6"
+            >
+              <h2 className="font-display text-xl font-semibold text-[#14110F]">
+                Legal &amp; Privacy Policies
+              </h2>
+              <ul className="mt-4 divide-y divide-[#E6DFD1]/70 text-sm">
+                {legalPages.map((lp) => {
+                  const active = lp.path === page.path;
+                  return (
+                    <li key={lp.path}>
+                      <a
+                        href={lp.path}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(lp.path);
+                        }}
+                        className={`block py-2.5 transition-colors ${
+                          active
+                            ? 'font-semibold text-[#7C1D26]'
+                            : 'text-[#4A433D] hover:text-[#14110F]'
+                        }`}
+                      >
+                        {lp.breadcrumbLabel}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
 
             <nav
               aria-label="Franchise Guides Directory"
@@ -314,7 +367,12 @@ export const AuthorityGuideView: React.FC<AuthorityGuideViewProps> = ({
 
       {page.path === '/contact-enquiry' && (
         <div className="border-t border-[#E6DFD1]">
-          <FranchiseEnquiryForm onContextUpdate={onContextUpdate} />
+          <FranchiseEnquiryForm
+            onContextUpdate={onContextUpdate}
+            selectedTier={selectedTier}
+            onTierChange={onTierChange}
+            onNavigate={onNavigate}
+          />
         </div>
       )}
     </article>

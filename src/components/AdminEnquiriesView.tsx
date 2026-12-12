@@ -29,6 +29,12 @@ interface AdminEnquiryRow {
   city: string;
   state: string;
   investment_category: string;
+  preferred_tier?: string | null;
+  investment_capacity?: string | null;
+  available_commercial_property?: string | null;
+  available_showroom_area_sqft?: string | null;
+  property_location?: string | null;
+  workshop_availability?: string | null;
   showroom_details: string;
   acknowledged_terms: boolean;
   status: 'pending_review' | 'verified' | 'archived';
@@ -833,17 +839,45 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
 
               <dl className="space-y-2.5 text-xs">
                 <div>
-                  <dt className="text-[#6E655E]">Proposed Market</dt>
+                  <dt className="text-[#6E655E]">Preferred Market</dt>
                   <dd className="font-medium text-[#14110F]">
                     {selectedEnquiry.city}, {selectedEnquiry.state}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#6E655E]">Investment Category</dt>
+                  <dt className="text-[#6E655E]">Preferred Tier &amp; Category</dt>
                   <dd className="font-medium text-[#14110F]">
-                    {selectedEnquiry.investment_category}
+                    {selectedEnquiry.preferred_tier || selectedEnquiry.investment_category}
                   </dd>
                 </div>
+                {selectedEnquiry.investment_capacity && (
+                  <div>
+                    <dt className="text-[#6E655E]">Investment Capacity</dt>
+                    <dd className="font-medium text-[#14110F]">
+                      {selectedEnquiry.investment_capacity}
+                    </dd>
+                  </div>
+                )}
+                {selectedEnquiry.available_commercial_property && (
+                  <div>
+                    <dt className="text-[#6E655E]">Commercial Property &amp; Area</dt>
+                    <dd className="font-medium text-[#14110F]">
+                      {selectedEnquiry.available_commercial_property} ·{' '}
+                      {selectedEnquiry.available_showroom_area_sqft || 'Area unspecified'}
+                    </dd>
+                  </div>
+                )}
+                {selectedEnquiry.property_location && (
+                  <div>
+                    <dt className="text-[#6E655E]">Property Location &amp; Workshop</dt>
+                    <dd className="font-medium text-[#14110F]">
+                      {selectedEnquiry.property_location}
+                      {selectedEnquiry.workshop_availability
+                        ? ` · Workshop: ${selectedEnquiry.workshop_availability}`
+                        : ''}
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt className="text-[#6E655E]">Proposed Showroom Particulars</dt>
                   <dd className="mt-1 rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3 text-[#2A2521] leading-relaxed">

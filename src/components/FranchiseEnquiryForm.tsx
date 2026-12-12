@@ -1,6 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, FileText, Loader2, Upload } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileText,
+  Info,
+  Loader2,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react';
 import type { AssistantApplicantContext } from './EnquiryAssistant';
+import type { TierKey } from './InvestmentSection';
+import {
+  FEE_AND_SECURITY_DISTINCTION,
+  INVESTMENT_DATA,
+  SPACE_INCONSISTENCY_ADVISORY,
+  SPACE_REQUIREMENTS,
+} from '../data/franchiseKnowledge';
+import { OFFICIAL_REFERENCE_URL } from '../data/seoPages';
 import { trackEvent } from '../utils/analytics';
 import {
   getEdgeFunctionUrl,
@@ -15,8 +31,13 @@ export interface FranchiseEnquiryFormValues {
   email: string;
   city: string;
   state: string;
-  investmentCategory: string;
-  showroomDetails: string;
+  investmentCapacity: string;
+  preferredTier: TierKey;
+  availableCommercialProperty: string;
+  availableShowroomAreaSqFt: string;
+  propertyLocation: string;
+  workshopAvailability: string;
+  additionalNotes: string;
   acknowledgedTerms: boolean;
 }
 
@@ -36,18 +57,50 @@ interface SubmittedReceipt {
     city: string;
     state: string;
     investmentCategory: string;
+    preferredTier?: string;
+    investmentCapacity?: string;
+    availableCommercialProperty?: string;
+    availableShowroomAreaSqFt?: string;
+    propertyLocation?: string;
+    workshopAvailability?: string;
   };
   message: string;
 }
 
 interface FranchiseEnquiryFormProps {
   onContextUpdate: (ctx: AssistantApplicantContext) => void;
+  selectedTier?: TierKey;
+  onTierChange?: (tier: TierKey) => void;
+  onNavigate?: (path: string) => void;
 }
 
-const INVESTMENT_OPTIONS = [
-  'Tier 1 (Approx. ₹7.5 Crore)',
-  'Tier 2 (Approx. ₹2.5 Crore)',
-  'Tier 3 (NA — Awaiting Confirmation)',
+const TIER_TO_CATEGORY: Record<TierKey, string> = {
+  'Tier 1': 'Tier 1 (₹7,35,70,000 Components / ₹7.5 Crore Document Stated)',
+  'Tier 2': 'Tier 2 (To be confirmed)',
+  'Tier 3': 'Tier 3 (To be confirmed)',
+};
+
+const COMMERCIAL_PROPERTY_OPTIONS = [
+  'Owned Commercial Property',
+  'Leased / Rented Commercial Property',
+  'Property Identified (Lease / Purchase Pending)',
+  'Currently Identifying Commercial Property',
+  'No Commercial Property Identified Yet',
+];
+
+const WORKSHOP_AVAILABILITY_OPTIONS = [
+  'Yes — Workshop Space Included On-Site',
+  'Yes — Separate / Adjacent Workshop Space',
+  'Requires Clarification with Company First',
+  'No — Showroom Space Only',
+];
+
+const INVESTMENT_CAPACITY_PRESETS = [
+  '₹7.5 Crore & above (Tier 1 Ready)',
+  '₹5 Crore – ₹7.49 Crore',
+  '₹2 Crore – ₹4.99 Crore',
+  'Below ₹2 Crore',
+  'Self-Funded + Bank Finance Arrangement',
 ];
 
 const SUPPORTING_DOC_TYPES = [
@@ -69,8 +122,13 @@ const EMPTY_FORM: FranchiseEnquiryFormValues = {
   email: '',
   city: '',
   state: '',
-  investmentCategory: '',
-  showroomDetails: '',
+  investmentCapacity: '',
+  preferredTier: 'Tier 1',
+  availableCommercialProperty: '',
+  availableShowroomAreaSqFt: '',
+  propertyLocation: '',
+  workshopAvailability: '',
+  additionalNotes: '',
   acknowledgedTerms: false,
 };
 
@@ -81,14 +139,31 @@ function generateSubmissionKey(): string {
   return `sub_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function buildComposedShowroomDetails(values: FranchiseEnquiryFormValues): string {
+  const parts = [
+    `Tier: ${values.preferredTier}`,
+    `Capacity: ${values.investmentCapacity.trim()}`,
+    `Property: ${values.availableCommercialProperty.trim()}`,
+    `Area: ${values.availableShowroomAreaSqFt.trim()}`,
+    `Location: ${values.propertyLocation.trim()}`,
+    `Workshop: ${values.workshopAvailability.trim()}`,
+  ];
+  if (values.additionalNotes.trim()) {
+    parts.push(`Notes: ${values.additionalNotes.trim()}`);
+  }
+  return parts.join(' | ').slice(0, 600);
+}
+
 function validateForm(values: FranchiseEnquiryFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
   const name = values.name.trim();
-  const digits = values.mobile.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
+  const digits = values.mobile
+    .replace(/\D/g, '')
+    .replace(/^91(?=\d{10}$)/, '')
+    .replace(/^0(?=\d{10}$)/, '');
   const email = values.email.trim();
   const city = values.city.trim();
   const state = values.state.trim();
-  const showroomDetails = values.showroomDetails.trim();
 
   if (name.length < 2) {
     errors.name = 'Please enter your full name (minimum 2 characters).';
@@ -100,27 +175,54 @@ function validateForm(values: FranchiseEnquiryFormValues): Record<string, string
     errors.email = 'Enter a valid email address.';
   }
   if (city.length < 2) {
-    errors.city = 'Please enter your proposed city or district.';
+    errors.city = 'Please enter your preferred city or district.';
   }
   if (state.length < 2) {
     errors.state = 'Please enter your state.';
   }
-  if (!INVESTMENT_OPTIONS.includes(values.investmentCategory)) {
-    errors.investmentCategory = 'Please choose an investment category.';
+  if (values.investmentCapacity.trim().length < 2) {
+    errors.investmentCapacity = 'Please state or select your approximate investment capacity.';
   }
-  if (showroomDetails.length < 15) {
-    errors.showroomDetails =
-      'Please describe your proposed showroom location, area, and property status (at least 15 characters).';
+  if (!(['Tier 1', 'Tier 2', 'Tier 3'] as TierKey[]).includes(values.preferredTier)) {
+    errors.preferredTier = 'Please select your preferred market tier.';
+  }
+  if (!values.availableCommercialProperty.trim()) {
+    errors.availableCommercialProperty = 'Please select your commercial property availability status.';
+  }
+  if (values.availableShowroomAreaSqFt.trim().length < 2) {
+    errors.availableShowroomAreaSqFt =
+      'Please enter available showroom area in sq. ft. (or "Identifying").';
+  }
+  if (values.propertyLocation.trim().length < 3) {
+    errors.propertyLocation =
+      'Please enter the property location (e.g. Main Market, Shopping Mall, City Centre).';
+  }
+  if (!values.workshopAvailability.trim()) {
+    errors.workshopAvailability = 'Please indicate workshop availability status.';
   }
   if (!values.acknowledgedTerms) {
     errors.acknowledgedTerms =
-      'Please acknowledge that this enquiry is for preliminary review only.';
+      'Please acknowledge the preliminary review, no-payment, and privacy notice.';
   }
   return errors;
 }
 
-export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onContextUpdate }) => {
-  const [values, setValues] = useState<FranchiseEnquiryFormValues>(EMPTY_FORM);
+export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
+  onContextUpdate,
+  selectedTier,
+  onTierChange,
+  onNavigate,
+}) => {
+  const handlePolicyLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (onNavigate) {
+      e.preventDefault();
+      onNavigate(path);
+    }
+  };
+  const [values, setValues] = useState<FranchiseEnquiryFormValues>({
+    ...EMPTY_FORM,
+    preferredTier: selectedTier ?? 'Tier 1',
+  });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -141,6 +243,12 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocSummary[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (selectedTier && selectedTier !== values.preferredTier) {
+      setValues((prev) => ({ ...prev, preferredTier: selectedTier }));
+    }
+  }, [selectedTier, values.preferredTier]);
 
   useEffect(() => {
     if (receipt) {
@@ -167,6 +275,9 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
   ) => {
     const nextValues = { ...values, [field]: val };
     setValues(nextValues);
+    if (field === 'preferredTier' && onTierChange) {
+      onTierChange(val as TierKey);
+    }
     if (fieldErrors[field]) {
       setFieldErrors((prev) => {
         const copy = { ...prev };
@@ -179,8 +290,10 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
       name: nextValues.name.trim() || undefined,
       city: nextValues.city.trim() || undefined,
       state: nextValues.state.trim() || undefined,
-      investmentCategory: nextValues.investmentCategory || undefined,
-      propertyDetails: nextValues.showroomDetails.trim() || undefined,
+      location: nextValues.propertyLocation.trim() || undefined,
+      investmentCategory: TIER_TO_CATEGORY[nextValues.preferredTier],
+      investmentCapacity: nextValues.investmentCapacity.trim() || undefined,
+      propertyDetails: `${nextValues.availableCommercialProperty} (${nextValues.availableShowroomAreaSqFt})`.trim(),
       referenceId: receipt?.referenceId,
     });
   };
@@ -192,7 +305,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
     const errors = validateForm(values);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setServerError('Please review and complete the highlighted fields.');
+      setServerError('Please review and complete the highlighted required fields.');
       return;
     }
 
@@ -208,11 +321,27 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
     setFieldErrors({});
 
     try {
+      const investmentCategory = TIER_TO_CATEGORY[values.preferredTier];
+      const showroomDetails = buildComposedShowroomDetails(values);
+
       const response = await fetch(getEdgeFunctionUrl('submit-enquiry'), {
         method: 'POST',
         headers: getSupabaseAnonHeaders(),
         body: JSON.stringify({
-          ...values,
+          name: values.name,
+          mobile: values.mobile,
+          email: values.email,
+          city: values.city,
+          state: values.state,
+          investmentCapacity: values.investmentCapacity,
+          preferredTier: values.preferredTier,
+          investmentCategory,
+          availableCommercialProperty: values.availableCommercialProperty,
+          availableShowroomAreaSqFt: values.availableShowroomAreaSqFt,
+          propertyLocation: values.propertyLocation,
+          workshopAvailability: values.workshopAvailability,
+          showroomDetails,
+          acknowledgedTerms: values.acknowledgedTerms,
           submissionKey,
           companyWebsite: honeypot,
         }),
@@ -245,7 +374,18 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
         referenceId: data.referenceId,
         createdAt: data.createdAt || new Date().toISOString(),
         uploadToken: data.uploadToken,
-        summary: data.summary,
+        summary: {
+          ...data.summary,
+          preferredTier: data.summary.preferredTier || values.preferredTier,
+          investmentCapacity: data.summary.investmentCapacity || values.investmentCapacity.trim(),
+          availableCommercialProperty:
+            data.summary.availableCommercialProperty || values.availableCommercialProperty,
+          availableShowroomAreaSqFt:
+            data.summary.availableShowroomAreaSqFt || values.availableShowroomAreaSqFt.trim(),
+          propertyLocation: data.summary.propertyLocation || values.propertyLocation.trim(),
+          workshopAvailability:
+            data.summary.workshopAvailability || values.workshopAvailability,
+        },
         message:
           data.message ||
           'Your preliminary franchise enquiry has been recorded in Supabase for review.',
@@ -254,10 +394,10 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
       setReceipt(confirmed);
       trackEvent('enquiry_submit', {
         category: confirmed.summary.investmentCategory,
+        tier: values.preferredTier,
         state: confirmed.summary.state,
       });
       try {
-        // Persist non-sensitive confirmation summary only (keep signed upload token in memory)
         const { uploadToken: _omitToken, ...persistable } = confirmed;
         localStorage.setItem(RECEIPT_STORAGE_KEY, JSON.stringify(persistable));
       } catch {
@@ -269,7 +409,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
         city: confirmed.summary.city,
         state: confirmed.summary.state,
         investmentCategory: confirmed.summary.investmentCategory,
-        propertyDetails: values.showroomDetails.trim(),
+        propertyDetails: showroomDetails,
         referenceId: confirmed.referenceId,
       });
     } catch (err: unknown) {
@@ -354,7 +494,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
 
   const handleStartNewEnquiry = () => {
     setReceipt(null);
-    setValues(EMPTY_FORM);
+    setValues({ ...EMPTY_FORM, preferredTier: selectedTier ?? 'Tier 1' });
     setFieldErrors({});
     setServerError(null);
     setUploadedDocs([]);
@@ -368,51 +508,172 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
     onContextUpdate({});
   };
 
+  const tierInfo = INVESTMENT_DATA[values.preferredTier];
+
   return (
     <section id="enquiry-form" className="bg-[#FAF8F5]">
       <div className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* Left Guidance Column */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-6">
+          {/* Left Guidance + Dynamic Tier & Space Reference Column */}
+          <div className="lg:col-span-5 flex flex-col gap-6">
             <div>
               <p className="text-sm font-semibold text-[#8A6522]">
-                Preliminary Franchise Enquiry
+                Preliminary Franchise Application
               </p>
               <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#14110F] sm:text-4xl text-balance">
-                Submit Your Proposed Location Details
+                Submit Your Capital &amp; Property Readiness Profile
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-[#4A433D]">
-                Share your contact details, proposed city, investment category, and showroom site
-                particulars. Submitted enquiries are validated and stored with a unique portal
-                reference number to avoid duplicate records.
+                Select your target market tier to inspect verified Tier 1 capital figures and Tier 1
+                / Tier 2 showroom specifications, then complete all applicant and commercial site
+                particulars below.
               </p>
+            </div>
 
-              <div className="mt-8 rounded-xl border border-[#E6DFD1] bg-white p-6">
-                <div className="flex items-start gap-3">
-                  <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#8A6522]" aria-hidden="true" />
-                  <div className="text-xs leading-relaxed text-[#4A433D] space-y-2">
+            {/* Selected Tier Capital Summary inside Application Area */}
+            <div className="rounded-xl border border-[#E6DFD1] bg-white p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD1] pb-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#8A6522]">
+                    {tierInfo.tier} Capital Reference
+                  </p>
+                  <p className="text-xs text-[#575049]">
+                    {tierInfo.available
+                      ? 'Supplied approximate breakdown'
+                      : 'Pending verified confirmation'}
+                  </p>
+                </div>
+                <span className="rounded-md bg-[#14110F] px-3 py-1 text-xs font-semibold text-[#D4AF63]">
+                  {tierInfo.totalApproximate}
+                </span>
+              </div>
+
+              {tierInfo.available ? (
+                <>
+                  <ul className="space-y-1.5 text-xs">
+                    {tierInfo.rows.map((row) => (
+                      <li key={row.label} className="flex items-center justify-between gap-2">
+                        <span className="text-[#4A433D]">{row.label}</span>
+                        <span className="font-mono font-medium text-[#14110F] tabular-nums">
+                          {row.amount}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="rounded-lg border border-[#D4AF63]/70 bg-[#FAF5EA] p-3 text-[11px] leading-relaxed text-[#3A342F]">
                     <p className="font-semibold text-[#14110F]">
-                      Privacy &amp; Official Verification Notice
+                      Listed Sum: {tierInfo.calculatedComponentTotal} vs. Document Stated:{' '}
+                      {tierInfo.totalApproximate}
                     </p>
-                    <p>
-                      Recording an enquiry here prepares your readiness summary inside this
-                      independent portal only. It does not constitute an official Kalyan Jewellers
-                      application, site approval, or franchise allotment.
-                    </p>
-                    <p>
-                      Your contact details are never sold or displayed publicly. For authoritative
-                      company applications, always submit directly at{' '}
-                      <a
-                        href="https://www.kalyanjewellers.net/franchising.php"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold text-[#7C1D26] underline underline-offset-2"
-                      >
-                        kalyanjewellers.net/franchising.php
-                      </a>
-                      .
+                    <p className="mt-1">
+                      {tierInfo.discrepancyNotice}
                     </p>
                   </div>
+                </>
+              ) : (
+                <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#4A433D]">
+                  <p className="font-semibold text-[#14110F]">
+                    {tierInfo.tier} Investment: To be confirmed
+                  </p>
+                  <p className="mt-1">{tierInfo.feeSecurityNote}</p>
+                </div>
+              )}
+
+              <div className="flex items-start gap-2 rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3 text-[11px] leading-relaxed text-[#4A433D]">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6522]" aria-hidden="true" />
+                <span>{FEE_AND_SECURITY_DISTINCTION}</span>
+              </div>
+            </div>
+
+            {/* Tier 1 & Tier 2 Space Summary + Flag */}
+            <div className="rounded-xl border border-[#E6DFD1] bg-white p-5 space-y-3">
+              <p className="text-xs font-semibold text-[#8A6522]">
+                Supplied Showroom &amp; Workshop Specs (Tier 1 &amp; 2)
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E6DFD1] text-[11px] text-[#6E655E]">
+                      <th className="py-1.5 pr-2">Spec</th>
+                      <th className="py-1.5 px-2">Tier 1</th>
+                      <th className="py-1.5 pl-2">Tier 2</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E6DFD1]/70">
+                    <tr>
+                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Frontage</td>
+                      <td className="py-1.5 px-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[0].frontage}
+                      </td>
+                      <td className="py-1.5 pl-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[1].frontage}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Depth</td>
+                      <td className="py-1.5 px-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[0].depth}
+                      </td>
+                      <td className="py-1.5 pl-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[1].depth}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Showroom</td>
+                      <td className="py-1.5 px-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[0].showroom}
+                      </td>
+                      <td className="py-1.5 pl-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[1].showroom}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Incl. Workshop</td>
+                      <td className="py-1.5 px-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[0].totalIncludingWorkshop}
+                      </td>
+                      <td className="py-1.5 pl-2 font-mono text-[11px]">
+                        {SPACE_REQUIREMENTS[1].totalIncludingWorkshop}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex items-start gap-2 rounded-lg border border-[#D4AF63]/60 bg-[#FAF5EA] p-2.5 text-[11px] leading-relaxed text-[#4A433D]">
+                <AlertTriangle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6522]"
+                  aria-hidden="true"
+                />
+                <span>{SPACE_INCONSISTENCY_ADVISORY}</span>
+              </div>
+            </div>
+
+            {/* Privacy & Official Verification Notice */}
+            <div className="rounded-xl border border-[#E6DFD1] bg-white p-5">
+              <div className="flex items-start gap-3">
+                <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#8A6522]" aria-hidden="true" />
+                <div className="text-xs leading-relaxed text-[#4A433D] space-y-2">
+                  <p className="font-semibold text-[#14110F]">
+                    Privacy, Data Security &amp; Official Notice
+                  </p>
+                  <p>
+                    This preliminary enquiry prepares your readiness profile inside this independent
+                    portal only. No fees or payments are collected, and submission does not
+                    constitute official company approval or showroom allotment.
+                  </p>
+                  <p>
+                    Your contact records are stored privately in Supabase PostgreSQL (never sold or
+                    exposed publicly). Submit official applications directly at{' '}
+                    <a
+                      href={OFFICIAL_REFERENCE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#7C1D26] underline underline-offset-2"
+                    >
+                      kalyanjewellers.net/franchising.php
+                    </a>
+                    .
+                  </p>
                 </div>
               </div>
             </div>
@@ -429,9 +690,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                       aria-hidden="true"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-[#8A6522]">
-                        Enquiry Recorded
-                      </p>
+                      <p className="text-xs font-semibold text-[#8A6522]">Enquiry Recorded</p>
                       <h3 className="mt-1 font-display text-2xl font-semibold text-[#14110F]">
                         Reference ID: <span className="font-mono">{receipt.referenceId}</span>
                       </h3>
@@ -447,17 +706,34 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                       <dd className="mt-1 font-medium text-[#14110F]">{receipt.summary.name}</dd>
                     </div>
                     <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5">
-                      <dt className="text-xs text-[#6E655E]">Proposed Market</dt>
+                      <dt className="text-xs text-[#6E655E]">Preferred Market</dt>
                       <dd className="mt-1 font-medium text-[#14110F]">
                         {receipt.summary.city}, {receipt.summary.state}
                       </dd>
                     </div>
-                    <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5 sm:col-span-2">
-                      <dt className="text-xs text-[#6E655E]">Investment Category</dt>
+                    <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5">
+                      <dt className="text-xs text-[#6E655E]">Preferred Tier</dt>
                       <dd className="mt-1 font-medium text-[#14110F]">
-                        {receipt.summary.investmentCategory}
+                        {receipt.summary.preferredTier || receipt.summary.investmentCategory}
                       </dd>
                     </div>
+                    <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5">
+                      <dt className="text-xs text-[#6E655E]">Investment Capacity</dt>
+                      <dd className="mt-1 font-medium text-[#14110F]">
+                        {receipt.summary.investmentCapacity || receipt.summary.investmentCategory}
+                      </dd>
+                    </div>
+                    {receipt.summary.availableCommercialProperty && (
+                      <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5 sm:col-span-2">
+                        <dt className="text-xs text-[#6E655E]">Property &amp; Workshop Profile</dt>
+                        <dd className="mt-1 text-xs font-medium text-[#14110F] leading-relaxed">
+                          {receipt.summary.availableCommercialProperty} ·{' '}
+                          {receipt.summary.availableShowroomAreaSqFt} ·{' '}
+                          {receipt.summary.propertyLocation} · Workshop:{' '}
+                          {receipt.summary.workshopAvailability}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
 
                   {receipt.uploadToken && isSupabaseConfigured && (
@@ -477,7 +753,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                           aria-label="Document category"
                           value={selectedDocType}
                           onChange={(e) => setSelectedDocType(e.target.value)}
-                          className="min-h-[40px] flex-1 rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs text-[#14110F]"
+                          className="min-h-[44px] flex-1 rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs text-[#14110F]"
                         >
                           {SUPPORTING_DOC_TYPES.map((dt) => (
                             <option key={dt} value={dt}>
@@ -486,7 +762,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                           ))}
                         </select>
 
-                        <label className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold text-[#D4AF63] hover:bg-[#2A2521]">
+                        <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold text-[#D4AF63] hover:bg-[#2A2521]">
                           {uploadingDoc ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -543,7 +819,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                     <button
                       type="button"
                       onClick={handleStartNewEnquiry}
-                      className="min-h-[40px] rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold text-[#14110F] hover:border-[#8A6522] transition-colors cursor-pointer"
+                      className="min-h-[44px] rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold text-[#14110F] hover:border-[#8A6522] transition-colors cursor-pointer"
                     >
                       Submit Another Enquiry
                     </button>
@@ -564,7 +840,8 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                       Supabase PostgreSQL enquiry storage and private document uploads.
                     </div>
                   )}
-                  {/* Anti-spam honeypot field (hidden from assistive tech and human visitors) */}
+
+                  {/* Anti-spam honeypot field */}
                   <div className="sr-only" aria-hidden="true">
                     <label htmlFor="enquiry-company-website">Leave this field empty</label>
                     <input
@@ -577,6 +854,60 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                       onChange={(e) => setHoneypot(e.target.value)}
                     />
                   </div>
+
+                  {/* Interactive Tier Selector */}
+                  <div>
+                    <span className="block text-xs font-semibold text-[#14110F]">
+                      Preferred Tier <span className="text-[#7C1D26]">*</span>
+                    </span>
+                    <div
+                      role="radiogroup"
+                      aria-label="Preferred Tier"
+                      className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+                    >
+                      {(['Tier 1', 'Tier 2', 'Tier 3'] as TierKey[]).map((tier) => {
+                        const selected = values.preferredTier === tier;
+                        const labelAmount =
+                          tier === 'Tier 1' ? '₹7,35,70,000 / ₹7.5 Cr*' : 'To be confirmed';
+                        return (
+                          <button
+                            key={tier}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => updateField('preferredTier', tier)}
+                            className={`flex min-h-[52px] flex-col items-start justify-center rounded-lg border px-3.5 py-2 text-left transition-colors cursor-pointer ${
+                              selected
+                                ? 'border-[#14110F] bg-[#14110F] text-white'
+                                : 'border-[#D8CFC0] bg-[#FAF8F5] text-[#14110F] hover:border-[#8A6522]'
+                            }`}
+                          >
+                            <span
+                              className={`text-xs font-semibold ${
+                                selected ? 'text-[#D4AF63]' : 'text-[#14110F]'
+                              }`}
+                            >
+                              {tier}
+                            </span>
+                            <span
+                              className={`mt-0.5 text-[11px] ${
+                                selected ? 'text-[#D8CFC0]' : 'text-[#575049]'
+                              }`}
+                            >
+                              {labelAmount}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {fieldErrors.preferredTier && (
+                      <p role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                        {fieldErrors.preferredTier}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Applicant Name & Mobile */}
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label
@@ -598,7 +929,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                         className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
                       />
                       {fieldErrors.name && (
-                        <p id="err-name" className="mt-1 text-xs text-[#7C1D26]">
+                        <p id="err-name" role="alert" className="mt-1 text-xs text-[#7C1D26]">
                           {fieldErrors.name}
                         </p>
                       )}
@@ -620,24 +951,25 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                         onChange={(e) => updateField('mobile', e.target.value)}
                         aria-invalid={Boolean(fieldErrors.mobile)}
                         aria-describedby={fieldErrors.mobile ? 'err-mobile' : undefined}
-                        placeholder="10-digit mobile number"
+                        placeholder="10-digit Indian mobile number"
                         className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
                       />
                       {fieldErrors.mobile && (
-                        <p id="err-mobile" className="mt-1 text-xs text-[#7C1D26]">
+                        <p id="err-mobile" role="alert" className="mt-1 text-xs text-[#7C1D26]">
                           {fieldErrors.mobile}
                         </p>
                       )}
                     </div>
                   </div>
 
+                  {/* Email & Investment Capacity */}
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="enquiry-email"
                         className="block text-xs font-semibold text-[#14110F]"
                       >
-                        Email Address <span className="text-[#7C1D26]">*</span>
+                        Email <span className="text-[#7C1D26]">*</span>
                       </label>
                       <input
                         id="enquiry-email"
@@ -652,7 +984,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                         className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
                       />
                       {fieldErrors.email && (
-                        <p id="err-email" className="mt-1 text-xs text-[#7C1D26]">
+                        <p id="err-email" role="alert" className="mt-1 text-xs text-[#7C1D26]">
                           {fieldErrors.email}
                         </p>
                       )}
@@ -660,44 +992,46 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
 
                     <div>
                       <label
-                        htmlFor="enquiry-investment"
+                        htmlFor="enquiry-capacity"
                         className="block text-xs font-semibold text-[#14110F]"
                       >
-                        Investment Category <span className="text-[#7C1D26]">*</span>
+                        Investment Capacity <span className="text-[#7C1D26]">*</span>
                       </label>
-                      <select
-                        id="enquiry-investment"
+                      <input
+                        id="enquiry-capacity"
+                        type="text"
                         required
-                        value={values.investmentCategory}
-                        onChange={(e) => updateField('investmentCategory', e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.investmentCategory)}
+                        list="investment-capacity-datalist"
+                        value={values.investmentCapacity}
+                        onChange={(e) => updateField('investmentCapacity', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.investmentCapacity)}
                         aria-describedby={
-                          fieldErrors.investmentCategory ? 'err-investment' : undefined
+                          fieldErrors.investmentCapacity ? 'err-capacity' : undefined
                         }
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] focus:border-[#8A6522] focus:bg-white focus:outline-none"
-                      >
-                        <option value="">Select investment tier</option>
-                        {INVESTMENT_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
+                        placeholder="e.g. ₹7.5 Crore / Self-funded + Finance"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                      />
+                      <datalist id="investment-capacity-datalist">
+                        {INVESTMENT_CAPACITY_PRESETS.map((opt) => (
+                          <option key={opt} value={opt} />
                         ))}
-                      </select>
-                      {fieldErrors.investmentCategory && (
-                        <p id="err-investment" className="mt-1 text-xs text-[#7C1D26]">
-                          {fieldErrors.investmentCategory}
+                      </datalist>
+                      {fieldErrors.investmentCapacity && (
+                        <p id="err-capacity" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.investmentCapacity}
                         </p>
                       )}
                     </div>
                   </div>
 
+                  {/* Preferred City & State */}
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="enquiry-city"
                         className="block text-xs font-semibold text-[#14110F]"
                       >
-                        City / District <span className="text-[#7C1D26]">*</span>
+                        Preferred City <span className="text-[#7C1D26]">*</span>
                       </label>
                       <input
                         id="enquiry-city"
@@ -711,7 +1045,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                         className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
                       />
                       {fieldErrors.city && (
-                        <p id="err-city" className="mt-1 text-xs text-[#7C1D26]">
+                        <p id="err-city" role="alert" className="mt-1 text-xs text-[#7C1D26]">
                           {fieldErrors.city}
                         </p>
                       )}
@@ -736,60 +1070,259 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                         className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
                       />
                       {fieldErrors.state && (
-                        <p id="err-state" className="mt-1 text-xs text-[#7C1D26]">
+                        <p id="err-state" role="alert" className="mt-1 text-xs text-[#7C1D26]">
                           {fieldErrors.state}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="enquiry-showroom"
-                      className="block text-xs font-semibold text-[#14110F]"
-                    >
-                      Proposed Showroom Details <span className="text-[#7C1D26]">*</span>
-                    </label>
-                    <textarea
-                      id="enquiry-showroom"
-                      rows={3}
-                      required
-                      maxLength={600}
-                      value={values.showroomDetails}
-                      onChange={(e) => updateField('showroomDetails', e.target.value)}
-                      aria-invalid={Boolean(fieldErrors.showroomDetails)}
-                      aria-describedby={fieldErrors.showroomDetails ? 'err-showroom' : undefined}
-                      placeholder="Specify market/mall/city-centre area, owned or leased status, approximate sq. ft., and frontage."
-                      className="mt-1.5 w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
-                    />
-                    {fieldErrors.showroomDetails && (
-                      <p id="err-showroom" className="mt-1 text-xs text-[#7C1D26]">
-                        {fieldErrors.showroomDetails}
-                      </p>
-                    )}
+                  {/* Available Commercial Property & Showroom Area */}
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="enquiry-property-status"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Available Commercial Property <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <select
+                        id="enquiry-property-status"
+                        required
+                        value={values.availableCommercialProperty}
+                        onChange={(e) =>
+                          updateField('availableCommercialProperty', e.target.value)
+                        }
+                        aria-invalid={Boolean(fieldErrors.availableCommercialProperty)}
+                        aria-describedby={
+                          fieldErrors.availableCommercialProperty ? 'err-property-status' : undefined
+                        }
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                      >
+                        <option value="">Select property status</option>
+                        {COMMERCIAL_PROPERTY_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors.availableCommercialProperty && (
+                        <p
+                          id="err-property-status"
+                          role="alert"
+                          className="mt-1 text-xs text-[#7C1D26]"
+                        >
+                          {fieldErrors.availableCommercialProperty}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="enquiry-area"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Available Showroom Area (Sq. Ft.) <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <input
+                        id="enquiry-area"
+                        type="text"
+                        required
+                        value={values.availableShowroomAreaSqFt}
+                        onChange={(e) =>
+                          updateField('availableShowroomAreaSqFt', e.target.value)
+                        }
+                        aria-invalid={Boolean(fieldErrors.availableShowroomAreaSqFt)}
+                        aria-describedby={
+                          fieldErrors.availableShowroomAreaSqFt ? 'err-area' : undefined
+                        }
+                        placeholder="e.g. 4,200 Sq. Ft. (or Identifying)"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                      />
+                      {fieldErrors.availableShowroomAreaSqFt && (
+                        <p id="err-area" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.availableShowroomAreaSqFt}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
+                  {/* Property Location & Workshop Availability */}
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="enquiry-location"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Property Location <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <input
+                        id="enquiry-location"
+                        type="text"
+                        required
+                        value={values.propertyLocation}
+                        onChange={(e) => updateField('propertyLocation', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.propertyLocation)}
+                        aria-describedby={
+                          fieldErrors.propertyLocation ? 'err-location' : undefined
+                        }
+                        placeholder="e.g. Main Market / High Street / Mall"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                      />
+                      {fieldErrors.propertyLocation && (
+                        <p id="err-location" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.propertyLocation}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="enquiry-workshop"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Workshop Availability <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <select
+                        id="enquiry-workshop"
+                        required
+                        value={values.workshopAvailability}
+                        onChange={(e) => updateField('workshopAvailability', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.workshopAvailability)}
+                        aria-describedby={
+                          fieldErrors.workshopAvailability ? 'err-workshop' : undefined
+                        }
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                      >
+                        <option value="">Select workshop availability</option>
+                        {WORKSHOP_AVAILABILITY_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors.workshopAvailability && (
+                        <p id="err-workshop" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.workshopAvailability}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Optional Frontage / Additional Notes */}
                   <div>
+                    <label
+                      htmlFor="enquiry-notes"
+                      className="block text-xs font-semibold text-[#14110F]"
+                    >
+                      Additional Property / Frontage Notes{' '}
+                      <span className="font-normal text-[#6E655E]">(Optional)</span>
+                    </label>
+                    <textarea
+                      id="enquiry-notes"
+                      rows={2}
+                      maxLength={300}
+                      value={values.additionalNotes}
+                      onChange={(e) => updateField('additionalNotes', e.target.value)}
+                      placeholder="Frontage width, depth in sq. ft., floor configuration, or timeline..."
+                      className="mt-1.5 w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Applicant Consent & Privacy Box */}
+                  <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-4 space-y-3">
+                    <div className="flex items-start gap-2 text-xs text-[#4A433D]">
+                      <ShieldCheck
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[#8A6522]"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-1.5 leading-relaxed">
+                        <p>
+                          <strong className="text-[#14110F]">Applicant Privacy Notice:</strong> Your
+                          enquiry and property details are encrypted in transit, stored privately in
+                          Supabase PostgreSQL for preliminary readiness review only, and are never
+                          sold or shared with third-party marketers.
+                        </p>
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                          <a
+                            href="/privacy-policy"
+                            onClick={(e) => handlePolicyLinkClick(e, '/privacy-policy')}
+                            className="font-semibold text-[#7C1D26] underline underline-offset-2 hover:text-[#14110F]"
+                          >
+                            Privacy Policy
+                          </a>
+                          <a
+                            href="/terms-and-conditions"
+                            onClick={(e) => handlePolicyLinkClick(e, '/terms-and-conditions')}
+                            className="font-semibold text-[#7C1D26] underline underline-offset-2 hover:text-[#14110F]"
+                          >
+                            Terms &amp; Conditions
+                          </a>
+                          <a
+                            href="/disclaimer"
+                            onClick={(e) => handlePolicyLinkClick(e, '/disclaimer')}
+                            className="font-semibold text-[#7C1D26] underline underline-offset-2 hover:text-[#14110F]"
+                          >
+                            Disclaimer
+                          </a>
+                          <a
+                            href="/refund-and-cancellation-policy"
+                            onClick={(e) =>
+                              handlePolicyLinkClick(e, '/refund-and-cancellation-policy')
+                            }
+                            className="font-semibold text-[#7C1D26] underline underline-offset-2 hover:text-[#14110F]"
+                          >
+                            Refund &amp; Cancellation Policy
+                          </a>
+                          <a
+                            href="/contact-and-grievance"
+                            onClick={(e) => handlePolicyLinkClick(e, '/contact-and-grievance')}
+                            className="font-semibold text-[#7C1D26] underline underline-offset-2 hover:text-[#14110F]"
+                          >
+                            Contact &amp; Grievance Info
+                          </a>
+                        </p>
+                      </div>
+                    </div>
+
                     <label htmlFor="enquiry-terms" className="flex items-start gap-3 cursor-pointer">
                       <input
                         id="enquiry-terms"
                         type="checkbox"
+                        required
                         checked={values.acknowledgedTerms}
                         onChange={(e) => updateField('acknowledgedTerms', e.target.checked)}
                         aria-invalid={Boolean(fieldErrors.acknowledgedTerms)}
                         aria-describedby={
                           fieldErrors.acknowledgedTerms ? 'err-terms' : undefined
                         }
-                        className="mt-0.5 h-4 w-4 rounded border-[#C7BDAF] accent-[#14110F]"
+                        className="mt-1 h-4 w-4 shrink-0 rounded border-[#C7BDAF] accent-[#14110F]"
                       />
                       <span className="text-xs leading-relaxed text-[#4A433D]">
-                        I understand this submission records a preliminary franchise enquiry for
-                        review and does not guarantee eligibility, showroom approval, or franchise
-                        allotment.
+                        I have read and agree to the{' '}
+                        <a
+                          href="/privacy-policy"
+                          onClick={(e) => handlePolicyLinkClick(e, '/privacy-policy')}
+                          className="font-semibold text-[#7C1D26] underline underline-offset-2"
+                        >
+                          Privacy Policy
+                        </a>{' '}
+                        and{' '}
+                        <a
+                          href="/terms-and-conditions"
+                          onClick={(e) => handlePolicyLinkClick(e, '/terms-and-conditions')}
+                          className="font-semibold text-[#7C1D26] underline underline-offset-2"
+                        >
+                          Terms &amp; Conditions
+                        </a>
+                        , consent to storing my enquiry details in Supabase for preliminary review,
+                        and understand this independent portal collects no payments and does not
+                        guarantee franchise approval or showroom allotment.{' '}
+                        <span className="text-[#7C1D26]">*</span>
                       </span>
                     </label>
                     {fieldErrors.acknowledgedTerms && (
-                      <p id="err-terms" className="mt-1 text-xs text-[#7C1D26]">
+                      <p id="err-terms" role="alert" className="text-xs text-[#7C1D26]">
                         {fieldErrors.acknowledgedTerms}
                       </p>
                     )}
@@ -807,15 +1340,15 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({ onCo
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#14110F] px-6 py-3 text-sm font-semibold text-[#D4AF63] transition-colors hover:bg-[#2A2521] disabled:opacity-55 cursor-pointer"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#14110F] px-6 py-3 text-sm font-semibold text-[#D4AF63] transition-colors hover:bg-[#2A2521] disabled:opacity-55 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>Recording Enquiry...</span>
+                        <span>Recording Preliminary Application...</span>
                       </>
                     ) : (
-                      <span>Submit Preliminary Enquiry</span>
+                      <span>Submit Preliminary Application</span>
                     )}
                   </button>
                 </form>

@@ -53,9 +53,7 @@ Deno.serve(async (req: Request) => {
     if (action === 'export') {
       const { data: enquiries, error: fetchErr } = await adminClient
         .from('franchise_enquiries')
-        .select(
-          'id, reference_id, submission_key, name, mobile, email, city, state, investment_category, showroom_details, acknowledged_terms, status, admin_notes, retention_expires_at, created_at, updated_at'
-        )
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (fetchErr) {
@@ -71,7 +69,13 @@ Deno.serve(async (req: Request) => {
           'email',
           'city',
           'state',
+          'preferred_tier',
+          'investment_capacity',
           'investment_category',
+          'available_commercial_property',
+          'available_showroom_area_sqft',
+          'property_location',
+          'workshop_availability',
           'status',
           'showroom_details',
           'admin_notes',

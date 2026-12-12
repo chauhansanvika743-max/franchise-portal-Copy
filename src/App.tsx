@@ -7,6 +7,8 @@ import {
   type AssistantApplicantContext,
 } from './components/EnquiryAssistant';
 import { SeoHeadSync } from './components/SeoHeadSync';
+import { WelcomeModal } from './components/WelcomeModal';
+import type { TierKey } from './components/InvestmentSection';
 import {
   findSeoPage,
   NOT_FOUND_PAGE,
@@ -82,6 +84,8 @@ export default function App() {
     typeof window !== 'undefined' ? resolvePath(window.location.pathname) : '/'
   );
   const [applicantContext, setApplicantContext] = useState<AssistantApplicantContext>({});
+  const [selectedTier, setSelectedTier] = useState<TierKey>('Tier 1');
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [consent, setConsent] = useState<ConsentChoice>(() => getAnalyticsConsent());
 
   useEffect(() => {
@@ -91,6 +95,25 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Show welcome popup once after 3.5 seconds on first visit (never on admin route)
+  useEffect(() => {
+    if (typeof window === 'undefined' || currentPath === '/admin-enquiries') return;
+    try {
+      if (localStorage.getItem('kj_welcome_popup_seen_v1')) return;
+    } catch {
+      // Ignore storage error
+    }
+    const timer = window.setTimeout(() => {
+      setWelcomeOpen(true);
+      try {
+        localStorage.setItem('kj_welcome_popup_seen_v1', '1');
+      } catch {
+        // Ignore storage error
+      }
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [currentPath]);
 
   const navigate = useCallback((targetPath: string) => {
     const clean = resolvePath(targetPath);
@@ -135,6 +158,27 @@ export default function App() {
     }
   }, []);
 
+  const handleApplyNow = useCallback(
+    (tier?: TierKey) => {
+      if (tier) {
+        setSelectedTier(tier);
+      }
+      setWelcomeOpen(false);
+      if (currentPath !== '/' && currentPath !== '/contact-enquiry') {
+        window.history.pushState({}, '', '/');
+        setCurrentPath('/');
+        setTimeout(() => {
+          scrollToEnquiryForm();
+        }, 200);
+        return;
+      }
+      setTimeout(() => {
+        scrollToEnquiryForm();
+      }, 60);
+    },
+    [currentPath, scrollToEnquiryForm]
+  );
+
   const isAdminRoute = currentPath === '/admin-enquiries';
   const matchedPage = isAdminRoute ? undefined : findSeoPage(currentPath);
   const isNotFound = !isAdminRoute && !matchedPage;
@@ -167,17 +211,29 @@ export default function App() {
 
         {isHome && (
           <>
-            <HeroSection onJumpToAssistant={jumpToAssistant} onNavigate={navigate} />
+            <HeroSection
+              onJumpToAssistant={jumpToAssistant}
+              onApplyNow={() => handleApplyNow()}
+            />
             <EnquiryAssistant
               applicantContext={applicantContext}
               onJumpToEnquiryForm={scrollToEnquiryForm}
             />
             <Suspense fallback={<SectionFallback />}>
               <GuidesDirectorySection onNavigate={navigate} />
-              <InvestmentSection />
+              <InvestmentSection
+                selectedTier={selectedTier}
+                onSelectTier={setSelectedTier}
+                onApplyNow={(tier) => handleApplyNow(tier)}
+              />
               <RequirementsSection />
               <GovernanceSection />
-              <FranchiseEnquiryForm onContextUpdate={setApplicantContext} />
+              <FranchiseEnquiryForm
+                onContextUpdate={setApplicantContext}
+                selectedTier={selectedTier}
+                onTierChange={setSelectedTier}
+                onNavigate={navigate}
+              />
             </Suspense>
           </>
         )}
@@ -188,7 +244,10 @@ export default function App() {
               page={activePage}
               onNavigate={navigate}
               onJumpToAssistant={jumpToAssistant}
+              onApplyNow={() => handleApplyNow()}
               onContextUpdate={setApplicantContext}
+              selectedTier={selectedTier}
+              onTierChange={setSelectedTier}
             />
           </Suspense>
         )}
@@ -200,10 +259,16 @@ export default function App() {
         )}
       </main>
 
+      <WelcomeModal
+        isOpen={welcomeOpen}
+        onClose={() => setWelcomeOpen(false)}
+        onApplyNow={() => handleApplyNow()}
+      />
+
       <footer className="border-t border-[#2D2621] bg-[#14110F] text-[#D8CFC0]">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <div className="grid grid-cols-1 gap-8 border-b border-[#2D2621] pb-10 md:grid-cols-12">
-            <div className="md:col-span-5">
+            <div className="md:col-span-4">
               <p className="font-display text-xl font-semibold text-[#D4AF63]">
                 {PORTAL_BRAND_NAME}
               </p>
@@ -228,8 +293,8 @@ export default function App() {
 
             <div className="md:col-span-4">
               <p className="text-xs font-semibold text-white">Core Franchise Guides</p>
-              <ul className="mt-3 grid grid-cols-1 gap-1.5 text-xs text-[#A89E92]">
-                {SEO_PAGES.filter((p) => p.path !== '/').slice(0, 7).map((p) => (
+              <ul className="mt-3 grid grid-cols-1 gap-1.5 text-xs text-[#A89E92] sm:grid-cols-2">
+                {SEO_PAGES.filter((p) => p.path !== '/' && p.category !== 'legal').map((p) => (
                   <li key={p.path}>
                     <a
                       href={p.path}
@@ -246,10 +311,10 @@ export default function App() {
               </ul>
             </div>
 
-            <div className="md:col-span-3">
-              <p className="text-xs font-semibold text-white">Research &amp; Technical</p>
+            <div className="md:col-span-2">
+              <p className="text-xs font-semibold text-white">Legal &amp; Privacy Policies</p>
               <ul className="mt-3 space-y-1.5 text-xs text-[#A89E92]">
-                {SEO_PAGES.filter((p) => p.path !== '/').slice(7).map((p) => (
+                {SEO_PAGES.filter((p) => p.category === 'legal').map((p) => (
                   <li key={p.path}>
                     <a
                       href={p.path}
@@ -263,6 +328,12 @@ export default function App() {
                     </a>
                   </li>
                 ))}
+              </ul>
+            </div>
+
+            <div className="md:col-span-2">
+              <p className="text-xs font-semibold text-white">Research &amp; Technical</p>
+              <ul className="mt-3 space-y-1.5 text-xs text-[#A89E92]">
                 <li>
                   <a href="/sitemap.xml" className="hover:text-[#D4AF63] transition-colors">
                     XML Sitemap

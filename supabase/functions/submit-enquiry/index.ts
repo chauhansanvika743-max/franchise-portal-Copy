@@ -22,6 +22,14 @@ function generateReferenceId(): string {
   return `KJ-${new Date().getFullYear()}-${hex}`;
 }
 
+const VALID_TIERS = new Set(['Tier 1', 'Tier 2', 'Tier 3']);
+
+function mapToLegacyInvestmentCategory(tierOrCategory: string): string {
+  if (tierOrCategory.startsWith('Tier 1')) return 'Tier 1 (Approx. ₹7.5 Crore)';
+  if (tierOrCategory.startsWith('Tier 2')) return 'Tier 2 (Approx. ₹2.5 Crore)';
+  return 'Tier 3 (NA — Awaiting Confirmation)';
+}
+
 Deno.serve(async (req: Request) => {
   const preflight = handlePreflight(req);
   if (preflight) return preflight;
@@ -57,8 +65,19 @@ Deno.serve(async (req: Request) => {
     const email = normalizeText(body?.email, 254).toLowerCase();
     const city = normalizeText(body?.city, 80);
     const state = normalizeText(body?.state, 80);
-    const investmentCategory = normalizeText(body?.investmentCategory, 80);
-    const showroomDetails = normalizeText(body?.showroomDetails, 600);
+    const preferredTier = normalizeText(body?.preferredTier, 20) || 'Tier 1';
+    const investmentCapacity = normalizeText(body?.investmentCapacity, 120);
+    const rawCategory = normalizeText(body?.investmentCategory, 90);
+    const investmentCategory =
+      rawCategory ||
+      (preferredTier === 'Tier 1'
+        ? 'Tier 1 (₹7,35,70,000 Components / ₹7.5 Crore Document Stated)'
+        : `${preferredTier} (To be confirmed)`);
+    const availableCommercialProperty = normalizeText(body?.availableCommercialProperty, 120);
+    const availableShowroomAreaSqFt = normalizeText(body?.availableShowroomAreaSqFt, 80);
+    const propertyLocation = normalizeText(body?.propertyLocation, 180);
+    const workshopAvailability = normalizeText(body?.workshopAvailability, 120);
+    const rawShowroomDetails = normalizeText(body?.showroomDetails, 600);
     const acknowledgedTerms = body?.acknowledgedTerms === true;
     const rawKey = normalizeText(body?.submissionKey, 80);
     const clientSubmissionKey = /^[a-zA-Z0-9_-]{8,80}$/.test(rawKey) ? rawKey : '';
@@ -74,21 +93,46 @@ Deno.serve(async (req: Request) => {
       fieldErrors.email = 'Please enter a valid email address.';
     }
     if (city.length < 2) {
-      fieldErrors.city = 'Please enter the proposed city or district.';
+      fieldErrors.city = 'Please enter your preferred city or district.';
     }
     if (state.length < 2) {
       fieldErrors.state = 'Please enter the state.';
     }
+    if (!VALID_TIERS.has(preferredTier)) {
+      fieldErrors.preferredTier = 'Please select Tier 1, Tier 2, or Tier 3.';
+    }
+    if (investmentCapacity.length < 2) {
+      fieldErrors.investmentCapacity = 'Please enter your approximate investment capacity.';
+    }
     if (!VALID_INVESTMENT_CATEGORIES.has(investmentCategory)) {
       fieldErrors.investmentCategory = 'Please select a valid investment category.';
     }
-    if (showroomDetails.length < 15) {
-      fieldErrors.showroomDetails =
-        'Please describe the proposed showroom site, area, and property status (at least 15 characters).';
+    if (availableCommercialProperty.length < 2) {
+      fieldErrors.availableCommercialProperty =
+        'Please indicate your commercial property availability status.';
+    }
+    if (availableShowroomAreaSqFt.length < 2) {
+      fieldErrors.availableShowroomAreaSqFt = 'Please specify available showroom area in Sq. Ft.';
+    }
+    if (propertyLocation.length < 3) {
+      fieldErrors.propertyLocation = 'Please enter the proposed property location.';
+    }
+    if (workshopAvailability.length < 2) {
+      fieldErrors.workshopAvailability = 'Please indicate workshop availability status.';
     }
     if (!acknowledgedTerms) {
       fieldErrors.acknowledgedTerms =
         'Please confirm that you understand this enquiry is for preliminary review only.';
+    }
+
+    const composedShowroomDetails = (
+      rawShowroomDetails ||
+      `Tier: ${preferredTier} | Capacity: ${investmentCapacity} | Property: ${availableCommercialProperty} | Area: ${availableShowroomAreaSqFt} | Location: ${propertyLocation} | Workshop: ${workshopAvailability}`
+    ).slice(0, 600);
+
+    if (composedShowroomDetails.length < 15) {
+      fieldErrors.showroomDetails =
+        'Please complete the proposed showroom property, area, and location details.';
     }
 
     if (Object.keys(fieldErrors).length > 0) {
@@ -103,7 +147,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const dedupeKey =
-      clientSubmissionKey || (await sha256Hex(`${email}|${mobile}|${city.toLowerCase()}`)).slice(0, 24);
+      clientSubmissionKey ||
+      (await sha256Hex(`${email}|${mobile}|${city.toLowerCase()}`)).slice(0, 24);
 
     // Check existing record by submission_key or mobile + email + city
     const { data: existingByKey } = await adminClient
@@ -144,26 +189,55 @@ Deno.serve(async (req: Request) => {
 
     const referenceId = generateReferenceId();
 
-    const { data: inserted, error: insertError } = await adminClient
+    const basePayload = {
+      reference_id: referenceId,
+      submission_key: dedupeKey,
+      name,
+      mobile,
+      email,
+      city,
+      state,
+      investment_category: investmentCategory,
+      showroom_details: composedShowroomDetails,
+      acknowledged_terms: true,
+      status: 'pending_review',
+    };
+
+    let { data: inserted, error: insertError } = await adminClient
       .from('franchise_enquiries')
       .insert({
-        reference_id: referenceId,
-        submission_key: dedupeKey,
-        name,
-        mobile,
-        email,
-        city,
-        state,
-        investment_category: investmentCategory,
-        showroom_details: showroomDetails,
-        acknowledged_terms: true,
-        status: 'pending_review',
+        ...basePayload,
+        preferred_tier: preferredTier,
+        investment_capacity: investmentCapacity,
+        available_commercial_property: availableCommercialProperty,
+        available_showroom_area_sqft: availableShowroomAreaSqFt,
+        property_location: propertyLocation,
+        workshop_availability: workshopAvailability,
       })
       .select('id, reference_id, name, city, state, investment_category, created_at')
       .single();
 
-    if (insertError) {
-      if (insertError.code === '23505') {
+    // Graceful fallback if additive migration 202612120001 has not been pushed yet
+    if (
+      insertError &&
+      (insertError.code === '42703' ||
+        insertError.code === 'PGRST204' ||
+        insertError.code === '23514')
+    ) {
+      const retry = await adminClient
+        .from('franchise_enquiries')
+        .insert({
+          ...basePayload,
+          investment_category: mapToLegacyInvestmentCategory(preferredTier),
+        })
+        .select('id, reference_id, name, city, state, investment_category, created_at')
+        .single();
+      inserted = retry.data;
+      insertError = retry.error;
+    }
+
+    if (insertError || !inserted) {
+      if (insertError?.code === '23505') {
         const { data: conflictRecord } = await adminClient
           .from('franchise_enquiries')
           .select('reference_id')
@@ -207,6 +281,12 @@ Deno.serve(async (req: Request) => {
           city: inserted.city,
           state: inserted.state,
           investmentCategory: inserted.investment_category,
+          preferredTier,
+          investmentCapacity,
+          availableCommercialProperty,
+          availableShowroomAreaSqFt,
+          propertyLocation,
+          workshopAvailability,
         },
         message:
           'Your preliminary franchise enquiry has been recorded permanently in Supabase for readiness review. Please note this does not constitute an official Kalyan Jewellers application or showroom allotment.',

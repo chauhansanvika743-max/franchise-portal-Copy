@@ -11,9 +11,12 @@ export interface InvestmentRow {
 }
 
 export interface InvestmentTierData {
-  tier: string;
+  tier: 'Tier 1' | 'Tier 2' | 'Tier 3';
   subtitle: string;
   totalApproximate: string;
+  calculatedComponentTotal?: string;
+  discrepancyNotice?: string;
+  feeSecurityNote: string;
   available: boolean;
   rows: InvestmentRow[];
 }
@@ -71,17 +74,27 @@ export const COMPANY_FACTS: CompanyFact[] = [
   },
 ];
 
+export const FEE_AND_SECURITY_DISTINCTION =
+  'Administrative Fees (₹5,90,000) are described as adjustable against inventory ordering or interior infrastructure development. Security Money (₹30,00,000 in Tier 1) is separate, non-adjustable against other expenses, and described as refundable without interest at the end of the agreement term or exit, subject to applicable written agreement conditions.';
+
+export const SPACE_INCONSISTENCY_ADVISORY =
+  'Notice on printed showroom vs. workshop totals: In the supplied specifications, "Total including Workshop" (1,000–1,500 Sq. ft. for Tier 1; 500–700 Sq. ft. for Tier 2) is smaller than the printed "Showroom" area (4,000–4,500 Sq. ft. for Tier 1; 1,500–2,000 Sq. ft. for Tier 2). Both sets of printed figures are preserved as supplied; please obtain written clarification from Kalyan Jewellers before selecting, leasing, or purchasing any property.';
+
 export const INVESTMENT_DATA: Record<'Tier 1' | 'Tier 2' | 'Tier 3', InvestmentTierData> = {
   'Tier 1': {
     tier: 'Tier 1',
-    subtitle: 'Metropolitan & larger high-footfall markets (supplied PDF estimate)',
+    subtitle: 'Metropolitan & larger high-footfall markets (supplied approximate investment schedule)',
     totalApproximate: '₹7.5 Crore',
+    calculatedComponentTotal: '₹7,35,70,000',
+    discrepancyNotice:
+      'Calculation Discrepancy Notice: The 6 listed Tier 1 components sum to ₹7,35,70,000 (₹7.357 Crore), whereas the supplied document states an approximate total of ₹7.5 Crore (a ₹14,30,000 variance). Both figures are shown transparently without silent modification; verify final capital outlay in writing with Kalyan Jewellers.',
+    feeSecurityNote: FEE_AND_SECURITY_DISTINCTION,
     available: true,
     rows: [
       {
         label: 'Administrative Fees',
         amount: '₹5,90,000',
-        note: 'Described as fully adjustable against inventory ordering or interior infrastructure development.',
+        note: 'Adjustable against inventory ordering or interior infrastructure development.',
       },
       {
         label: 'License & Other Legal',
@@ -90,7 +103,7 @@ export const INVESTMENT_DATA: Record<'Tier 1' | 'Tier 2' | 'Tier 3', InvestmentT
       {
         label: 'Security Money',
         amount: '₹30,00,000',
-        note: 'Separate, non-adjustable, and described as refundable without interest at term end or exit subject to agreement conditions.',
+        note: 'Separate, non-adjustable, and refundable without interest at term end or exit subject to written agreement conditions.',
       },
       {
         label: 'Interior & Infrastructure',
@@ -108,42 +121,19 @@ export const INVESTMENT_DATA: Record<'Tier 1' | 'Tier 2' | 'Tier 3', InvestmentT
   },
   'Tier 2': {
     tier: 'Tier 2',
-    subtitle: 'Growing regional & non-southern urban centres (supplied PDF estimate)',
-    totalApproximate: '₹2.5 Crore',
-    available: true,
-    rows: [
-      {
-        label: 'Administrative Fees',
-        amount: '₹5,90,000',
-        note: 'Described as fully adjustable against inventory ordering or interior infrastructure development.',
-      },
-      {
-        label: 'License & Other Legal',
-        amount: '₹11,80,000',
-      },
-      {
-        label: 'Security Money',
-        amount: '₹20,00,000',
-        note: 'Separate, non-adjustable, and described as refundable without interest at term end or exit subject to agreement conditions.',
-      },
-      {
-        label: 'Interior & Infrastructure',
-        amount: '₹15,00,000',
-      },
-      {
-        label: 'Startup Inventory',
-        amount: '₹2,05,00,000',
-      },
-      {
-        label: 'Computer, Internet, Printer, Staff Dress & Misc.',
-        amount: '₹3,00,000',
-      },
-    ],
+    subtitle: 'Growing regional & urban centres — verified capital breakdown pending confirmation',
+    totalApproximate: 'To be confirmed',
+    feeSecurityNote:
+      'Tier 2 itemized capital figures, Administrative Fees, and Security Money will be displayed only after verified figures are published or confirmed directly by the company.',
+    available: false,
+    rows: [],
   },
   'Tier 3': {
     tier: 'Tier 3',
-    subtitle: 'Smaller towns — investment figure marked NA in supplied schedule',
-    totalApproximate: 'NA',
+    subtitle: 'Smaller towns & emerging markets — verified capital breakdown pending confirmation',
+    totalApproximate: 'To be confirmed',
+    feeSecurityNote:
+      'Tier 3 investment requirements are not confirmed in the supplied schedule and remain To be confirmed directly by the company.',
     available: false,
     rows: [],
   },
@@ -308,8 +298,8 @@ export const GOVERNANCE_TERMS: GovernanceTermGroup[] = [
 export const QUICK_QUESTIONS: Record<'English' | 'Hindi' | 'Hinglish', QuickQuestionItem[]> = {
   English: [
     {
-      label: 'Investment (Tier 1 & 2)',
-      prompt: 'What is the approximate total investment and fee breakup for Tier 1 and Tier 2 cities?',
+      label: 'Tier 1 Capital & Discrepancy',
+      prompt: 'What is the Tier 1 investment breakup (₹7,35,70,000 vs ₹7.5 Crore) and fee vs security money rule?',
     },
     {
       label: 'Eligibility Criteria',
@@ -326,8 +316,8 @@ export const QUICK_QUESTIONS: Record<'English' | 'Hindi' | 'Hinglish', QuickQues
   ],
   Hindi: [
     {
-      label: 'निवेश विवरण (Tier 1 & 2)',
-      prompt: 'टियर 1 और टियर 2 शहरों के लिए अनुमानित कुल निवेश और शुल्क विवरण क्या है?',
+      label: 'टियर 1 निवेश विवरण',
+      prompt: 'टियर 1 शहरों के लिए निवेश विवरण (₹7,35,70,000 बनाम ₹7.5 करोड़) और एडमिन/सिक्योरिटी शुल्क नियम क्या हैं?',
     },
     {
       label: 'पात्रता मानदंड',
@@ -344,8 +334,8 @@ export const QUICK_QUESTIONS: Record<'English' | 'Hindi' | 'Hinglish', QuickQues
   ],
   Hinglish: [
     {
-      label: 'Investment Details',
-      prompt: 'Tier 1 aur Tier 2 cities ke liye approximate investment aur fee breakup kya hai?',
+      label: 'Tier 1 Investment Details',
+      prompt: 'Tier 1 cities ke liye investment breakup (₹7,35,70,000 vs ₹7.5 Crore) aur admin fee / security rules kya hain?',
     },
     {
       label: 'Eligibility Rules',
