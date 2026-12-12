@@ -168,12 +168,13 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const escapedCityPattern = city.replace(/[\\%_]/g, '\\$&');
     const { data: existingByIdentity } = await adminClient
       .from('franchise_enquiries')
       .select('reference_id')
       .eq('mobile', mobile)
       .eq('email', email)
-      .ilike('city', city)
+      .ilike('city', escapedCityPattern)
       .maybeSingle();
 
     if (existingByIdentity) {

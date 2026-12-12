@@ -315,6 +315,72 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
     });
   };
 
+const REQUEST_TIMEOUT_MS = 25000;
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit
+): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+
+    const rawText = await response.text();
+    let parsed: Record<string, unknown> = {};
+    if (rawText) {
+      try {
+        parsed = JSON.parse(rawText) as Record<string, unknown>;
+      } catch {
+        // Non-JSON response (e.g., gateway HTML error)
+      }
+    }
+
+    return {
+      ok: response.ok,
+      status: response.status,
+      data: parsed,
+    };
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
+  if (err instanceof Error) {
+    if (err.name === 'AbortError') {
+      return flow === 'enquiry'
+        ? 'The enquiry submission request timed out. Please check your internet connection and try again.'
+        : 'The document upload authorization timed out. Please check your connection and try uploading again.';
+    }
+
+    const msg = err.message.trim();
+    const isNetworkOrCorsError =
+      /failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(msg);
+
+    if (isNetworkOrCorsError) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return 'You appear to be offline. Please reconnect to the internet and try again.';
+      }
+      return flow === 'enquiry'
+        ? 'Unable to connect to the Supabase enquiry service (submit-enquiry may not be deployed yet on this Supabase project, or the browser blocked a CORS/network request). Please retry shortly or submit directly via https://www.kalyanjewellers.net/franchising.php.'
+        : 'Unable to connect to the Supabase document upload service (create-upload-url may not be deployed yet or the network connection was interrupted). Your enquiry reference is saved—you can retry uploading shortly.';
+    }
+
+    if (msg) {
+      return msg;
+    }
+  }
+
+  return flow === 'enquiry'
+    ? 'Unable to submit your enquiry right now. Please try again.'
+    : 'Document upload failed. Please try again.';
+}
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -328,7 +394,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
 
     if (!isSupabaseConfigured) {
       setServerError(
-        'Supabase project credentials (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) are not configured in this preview environment yet. Official applications may be submitted directly at https://www.kalyanjewellers.net/franchising.php.'
+        'Supabase project credentials (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) are not configured in this environment yet. Official applications may be submitted directly at https://www.kalyanjewellers.net/franchising.php.'
       );
       return;
     }
@@ -341,30 +407,33 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
       const investmentCategory = TIER_TO_CATEGORY[values.preferredTier];
       const showroomDetails = buildComposedShowroomDetails(values);
 
-      const response = await fetch(getEdgeFunctionUrl('submit-enquiry'), {
-        method: 'POST',
-        headers: getSupabaseAnonHeaders(),
-        body: JSON.stringify({
-          name: values.name,
-          mobile: values.mobile,
-          email: values.email,
-          city: values.city,
-          state: values.state,
-          investmentCapacity: values.investmentCapacity,
-          preferredTier: values.preferredTier,
-          investmentCategory,
-          availableCommercialProperty: values.availableCommercialProperty,
-          availableShowroomAreaSqFt: values.availableShowroomAreaSqFt,
-          propertyLocation: values.propertyLocation,
-          workshopAvailability: values.workshopAvailability,
-          showroomDetails,
-          acknowledgedTerms: values.acknowledgedTerms,
-          submissionKey,
-          companyWebsite: honeypot,
-        }),
-      });
+      const { ok, status, data } = await fetchWithTimeout(
+        getEdgeFunctionUrl('submit-enquiry'),
+        {
+          method: 'POST',
+          headers: getSupabaseAnonHeaders(),
+          body: JSON.stringify({
+            name: values.name,
+            mobile: values.mobile,
+            email: values.email,
+            city: values.city,
+            state: values.state,
+            investmentCapacity: values.investmentCapacity,
+            preferredTier: values.preferredTier,
+            investmentCategory,
+            availableCommercialProperty: values.availableCommercialProperty,
+            availableShowroomAreaSqFt: values.availableShowroomAreaSqFt,
+            propertyLocation: values.propertyLocation,
+            workshopAvailability: values.workshopAvailability,
+            showroomDetails,
+            acknowledgedTerms: values.acknowledgedTerms,
+            submissionKey,
+            companyWebsite: honeypot,
+          }),
+        }
+      );
 
-      const data = (await response.json()) as {
+      const typed = data as {
         enquiryId?: string;
         referenceId?: string;
         createdAt?: string;
@@ -372,39 +441,49 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
         summary?: SubmittedReceipt['summary'];
         message?: string;
         error?: string;
+        code?: string;
         fieldErrors?: Record<string, string>;
       };
 
-      if (!response.ok) {
-        if (data.fieldErrors) {
-          setFieldErrors(data.fieldErrors);
+      if (!ok) {
+        if (typed.fieldErrors) {
+          setFieldErrors(typed.fieldErrors);
         }
-        throw new Error(data.error || 'Could not record your enquiry. Please check your entries.');
+        if (status === 404 || typed.code === 'NOT_FOUND') {
+          throw new Error(
+            'The Supabase submit-enquiry Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404). Please deploy the Edge Function and apply pending migrations, or submit directly via https://www.kalyanjewellers.net/franchising.php.'
+          );
+        }
+        throw new Error(
+          typed.error ||
+            typed.message ||
+            `Could not record your enquiry (HTTP ${status}). Please check your entries and try again.`
+        );
       }
 
-      if (!data.referenceId || !data.summary) {
+      if (!typed.referenceId || !typed.summary) {
         throw new Error('Unexpected response from server while recording enquiry.');
       }
 
       const confirmed: SubmittedReceipt = {
-        enquiryId: data.enquiryId,
-        referenceId: data.referenceId,
-        createdAt: data.createdAt || new Date().toISOString(),
-        uploadToken: data.uploadToken,
+        enquiryId: typed.enquiryId,
+        referenceId: typed.referenceId,
+        createdAt: typed.createdAt || new Date().toISOString(),
+        uploadToken: typed.uploadToken,
         summary: {
-          ...data.summary,
-          preferredTier: data.summary.preferredTier || values.preferredTier,
-          investmentCapacity: data.summary.investmentCapacity || values.investmentCapacity.trim(),
+          ...typed.summary,
+          preferredTier: typed.summary.preferredTier || values.preferredTier,
+          investmentCapacity: typed.summary.investmentCapacity || values.investmentCapacity.trim(),
           availableCommercialProperty:
-            data.summary.availableCommercialProperty || values.availableCommercialProperty,
+            typed.summary.availableCommercialProperty || values.availableCommercialProperty,
           availableShowroomAreaSqFt:
-            data.summary.availableShowroomAreaSqFt || values.availableShowroomAreaSqFt.trim(),
-          propertyLocation: data.summary.propertyLocation || values.propertyLocation.trim(),
+            typed.summary.availableShowroomAreaSqFt || values.availableShowroomAreaSqFt.trim(),
+          propertyLocation: typed.summary.propertyLocation || values.propertyLocation.trim(),
           workshopAvailability:
-            data.summary.workshopAvailability || values.workshopAvailability,
+            typed.summary.workshopAvailability || values.workshopAvailability,
         },
         message:
-          data.message ||
+          typed.message ||
           'Your preliminary franchise enquiry has been recorded in Supabase for review.',
       };
 
@@ -421,20 +500,26 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
         // Ignore storage errors
       }
 
+      const propParts = [
+        confirmed.summary.availableCommercialProperty,
+        confirmed.summary.availableShowroomAreaSqFt,
+        confirmed.summary.workshopAvailability,
+      ]
+        .map((v) => v?.trim())
+        .filter(Boolean);
+
       onContextUpdate({
         name: confirmed.summary.name,
         city: confirmed.summary.city,
         state: confirmed.summary.state,
+        location: confirmed.summary.propertyLocation,
         investmentCategory: confirmed.summary.investmentCategory,
-        propertyDetails: showroomDetails,
+        investmentCapacity: confirmed.summary.investmentCapacity,
+        propertyDetails: propParts.length > 0 ? propParts.join(' · ') : showroomDetails,
         referenceId: confirmed.referenceId,
       });
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Unable to submit your enquiry right now. Please try again.';
-      setServerError(msg);
+      setServerError(toFriendlyEdgeError(err, 'enquiry'));
     } finally {
       setIsSubmitting(false);
     }
@@ -458,27 +543,39 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
 
     setUploadingDoc(true);
     try {
-      const signRes = await fetch(getEdgeFunctionUrl('create-upload-url'), {
-        method: 'POST',
-        headers: getSupabaseAnonHeaders(),
-        body: JSON.stringify({
-          uploadToken: receipt.uploadToken,
-          documentType: selectedDocType,
-          filename: file.name,
-          mimeType: file.type,
-          sizeBytes: file.size,
-        }),
-      });
+      const { ok, status, data } = await fetchWithTimeout(
+        getEdgeFunctionUrl('create-upload-url'),
+        {
+          method: 'POST',
+          headers: getSupabaseAnonHeaders(),
+          body: JSON.stringify({
+            uploadToken: receipt.uploadToken,
+            documentType: selectedDocType,
+            filename: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+          }),
+        }
+      );
 
-      const signData = (await signRes.json()) as {
+      const signData = data as {
         documentId?: string;
         path?: string;
         token?: string;
         error?: string;
+        message?: string;
+        code?: string;
       };
 
-      if (!signRes.ok || !signData.path || !signData.token || !signData.documentId) {
-        throw new Error(signData.error || 'Unable to authorize document upload.');
+      if (!ok || !signData.path || !signData.token || !signData.documentId) {
+        if (status === 404 || signData.code === 'NOT_FOUND') {
+          throw new Error(
+            'The Supabase create-upload-url Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404).'
+          );
+        }
+        throw new Error(
+          signData.error || signData.message || 'Unable to authorize document upload.'
+        );
       }
 
       const { error: uploadErr } = await supabase.storage
@@ -500,7 +597,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
         },
       ]);
     } catch (err: unknown) {
-      setUploadError(err instanceof Error ? err.message : 'Document upload failed.');
+      setUploadError(toFriendlyEdgeError(err, 'upload'));
     } finally {
       setUploadingDoc(false);
       if (fileInputRef.current) {
