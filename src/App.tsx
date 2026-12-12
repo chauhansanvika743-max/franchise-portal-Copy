@@ -79,11 +79,55 @@ const SectionFallback: React.FC = () => (
   </div>
 );
 
+function getInitialApplicantContext(): AssistantApplicantContext {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem('kj_franchise_submitted_receipt_v1');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as {
+      referenceId?: string;
+      summary?: {
+        name?: string;
+        city?: string;
+        state?: string;
+        propertyLocation?: string;
+        investmentCategory?: string;
+        investmentCapacity?: string;
+        availableCommercialProperty?: string;
+        availableShowroomAreaSqFt?: string;
+        workshopAvailability?: string;
+      };
+    };
+    if (!parsed?.summary) return {};
+    const propParts = [
+      parsed.summary.availableCommercialProperty,
+      parsed.summary.availableShowroomAreaSqFt,
+      parsed.summary.workshopAvailability,
+    ]
+      .map((v) => v?.trim())
+      .filter(Boolean);
+    return {
+      name: parsed.summary.name,
+      city: parsed.summary.city,
+      state: parsed.summary.state,
+      location: parsed.summary.propertyLocation,
+      investmentCategory: parsed.summary.investmentCategory,
+      investmentCapacity: parsed.summary.investmentCapacity,
+      propertyDetails: propParts.length > 0 ? propParts.join(' · ') : undefined,
+      referenceId: parsed.referenceId,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     typeof window !== 'undefined' ? resolvePath(window.location.pathname) : '/'
   );
-  const [applicantContext, setApplicantContext] = useState<AssistantApplicantContext>({});
+  const [applicantContext, setApplicantContext] = useState<AssistantApplicantContext>(() =>
+    getInitialApplicantContext()
+  );
   const [selectedTier, setSelectedTier] = useState<TierKey>('Tier 1');
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [consent, setConsent] = useState<ConsentChoice>(() => getAnalyticsConsent());

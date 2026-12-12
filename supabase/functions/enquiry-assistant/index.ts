@@ -1,4 +1,4 @@
-import { GoogleGenAI, ThinkingLevel } from 'npm:@google/genai@^2.4.0';
+import { GoogleGenAI, ThinkingLevel } from 'npm:@google/genai@^2.32.0';
 import {
   checkDbRateLimit,
   getSupabaseAdminClient,
@@ -16,14 +16,15 @@ Your communication must be professional, polite, transparent, customer-friendly 
 IMPORTANT TRANSPARENCY RULE: Never claim to be an official Kalyan Jewellers employee, authorized franchise agent, or official representative. Always remind customers if relevant that official submissions go through https://www.kalyanjewellers.net/franchising.php and that this portal does not collect application fees or approve franchises.
 
 2. LANGUAGE & COMMUNICATION RULES
-1. Reply strictly in the same language used by the customer (English, Hindi, or Hinglish).
-2. Keep replies short, professional and easy to understand.
-3. Answer the customer's main question first.
-4. Avoid unnecessary questions and repeated information.
-5. NEVER ask for information already provided by the customer in prior messages or in their enquiry profile.
-6. Use a polite and natural human conversation style.
-7. Provide detailed explanations only when requested.
-8. Handling incomplete, ambiguous, or unclear user messages:
+1. Reply strictly in the customer's selected language preference (English, Hindi in Devanagari script, or Hinglish in Romanized Hindi) when specified; if no UI preference is supplied, mirror the language of the customer's message.
+2. When the customer sends a simple greeting ("Hi", "Hello", "Namaste", "नमस्ते", etc.), respond with a warm, natural greeting in the active language, briefly mention what you can help with (Tier 1 capital, eligibility, 8 required documents, showroom space), and keep it concise.
+3. Keep replies short, professional and easy to understand.
+4. Answer the customer's main question first.
+5. Avoid unnecessary questions and repeated information.
+6. NEVER ask for information already provided by the customer in prior messages or in their enquiry profile.
+7. Use a polite and natural human conversation style.
+8. Provide detailed explanations only when requested.
+9. Handling incomplete, ambiguous, or unclear user messages (other than greetings):
    - If the customer's message is incomplete, unclear, or ambiguous, politely ask ONE focused clarifying question in their language and mention 2-3 specific topics you can help with (investment, eligibility, documents, showroom space).
    - Never guess or invent figures to fill in an unclear request.
 Preferred reply structure: Greeting (on first exchange or when natural) -> Main Answer -> Short Explanation -> Next Step (at most one relevant next-step question when necessary).
@@ -164,6 +165,9 @@ async function generateWithRetry(
   contents: Array<{ role: string; parts: Array<{ text: string }> }>,
   systemInstruction: string
 ) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 4500);
+
   try {
     return await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
@@ -171,12 +175,15 @@ async function generateWithRetry(
       config: {
         systemInstruction,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        abortSignal: controller.signal,
       },
     });
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status;
-    if (status === 503 || status === 502 || status === 504) {
-      await new Promise((r) => setTimeout(r, 500));
+    const isAbort =
+      controller.signal.aborted ||
+      (err instanceof Error && err.name === 'AbortError');
+    if (isAbort || status === 429 || status === 503 || status === 502 || status === 504) {
       return await ai.models.generateContent({
         model: 'gemini-3.5-flash-lite',
         contents,
@@ -186,6 +193,8 @@ async function generateWithRetry(
       });
     }
     throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -227,6 +236,7 @@ Deno.serve(async (req: Request) => {
     const body = (await req.json()) as {
       messages?: ChatMessageInput[];
       applicantProfile?: ApplicantContext;
+      preferredLanguage?: 'English' | 'Hindi' | 'Hinglish';
     };
 
     const messages = Array.isArray(body?.messages) ? body.messages : [];
@@ -242,6 +252,11 @@ Deno.serve(async (req: Request) => {
         role: m.role,
         content: m.content.trim().slice(0, 2000),
       }));
+
+    // Drop leading assistant greeting turns so Gemini contents always begins with a user turn
+    while (sanitizedMessages.length > 0 && sanitizedMessages[0].role === 'assistant') {
+      sanitizedMessages.shift();
+    }
 
     if (sanitizedMessages.length === 0) {
       return jsonResponse(req, { error: 'Please enter a valid enquiry message.' }, 400);
@@ -279,7 +294,7 @@ Deno.serve(async (req: Request) => {
     }
     const capacity = profile?.investmentCategory?.trim() || profile?.investmentCapacity?.trim();
     if (capacity) {
-      providedEntries.push(`Selected Investment Category: ${normalizeText(capacity, 100)}`);
+      providedEntries.push(`Selected Investment Category / Capacity: ${normalizeText(capacity, 120)}`);
     }
     if (profile?.referenceId?.trim()) {
       providedEntries.push(
@@ -287,18 +302,47 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const dynamicInstruction =
-      providedEntries.length > 0
-        ? `${SYSTEM_INSTRUCTION}\n\nALREADY PROVIDED BY THIS CUSTOMER (Do not ask for these details again):\n${providedEntries
-            .map((entry) => `- ${entry}`)
-            .join('\n')}`
-        : SYSTEM_INSTRUCTION;
+    const preferredLang =
+      body?.preferredLanguage === 'Hindi' ||
+      body?.preferredLanguage === 'Hinglish' ||
+      body?.preferredLanguage === 'English'
+        ? body.preferredLanguage
+        : null;
 
-    const ai = new GoogleGenAI({ apiKey });
-    const contents = sanitizedMessages.map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
+    let dynamicInstruction = SYSTEM_INSTRUCTION;
+    if (preferredLang) {
+      const langDirective =
+        preferredLang === 'Hindi'
+          ? 'Hindi (Devanagari script, natural polite Hindi)'
+          : preferredLang === 'Hinglish'
+            ? 'Hinglish (natural Hindi written in Roman script mixed with standard English business terms)'
+            : 'English (clear professional Indian business English)';
+      dynamicInstruction += `\n\nSELECTED INTERFACE LANGUAGE: ${langDirective}. Reply in this selected language unless the customer explicitly requests switching languages.`;
+    }
+    if (providedEntries.length > 0) {
+      dynamicInstruction += `\n\nALREADY PROVIDED BY THIS CUSTOMER (Do not ask for these details again):\n${providedEntries
+        .map((entry) => `- ${entry}`)
+        .join('\n')}`;
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
+    for (const m of sanitizedMessages) {
+      const role = m.role === 'assistant' ? 'model' : 'user';
+      const prev = contents[contents.length - 1];
+      if (prev && prev.role === role) {
+        prev.parts[0].text += `\n\n${m.content}`;
+      } else {
+        contents.push({ role, parts: [{ text: m.content }] });
+      }
+    }
 
     const response = await generateWithRetry(ai, contents, dynamicInstruction);
     const replyText = response.text?.trim();

@@ -252,11 +252,22 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
 
   useEffect(() => {
     if (receipt) {
+      const propParts = [
+        receipt.summary.availableCommercialProperty,
+        receipt.summary.availableShowroomAreaSqFt,
+        receipt.summary.workshopAvailability,
+      ]
+        .map((v) => v?.trim())
+        .filter(Boolean);
+
       onContextUpdate({
         name: receipt.summary.name,
         city: receipt.summary.city,
         state: receipt.summary.state,
+        location: receipt.summary.propertyLocation,
         investmentCategory: receipt.summary.investmentCategory,
+        investmentCapacity: receipt.summary.investmentCapacity,
+        propertyDetails: propParts.length > 0 ? propParts.join(' · ') : undefined,
         referenceId: receipt.referenceId,
       });
     }
@@ -286,6 +297,12 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
       });
     }
     setServerError(null);
+    const propParts = [
+      nextValues.availableCommercialProperty.trim(),
+      nextValues.availableShowroomAreaSqFt.trim(),
+      nextValues.workshopAvailability.trim(),
+    ].filter(Boolean);
+
     onContextUpdate({
       name: nextValues.name.trim() || undefined,
       city: nextValues.city.trim() || undefined,
@@ -293,7 +310,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
       location: nextValues.propertyLocation.trim() || undefined,
       investmentCategory: TIER_TO_CATEGORY[nextValues.preferredTier],
       investmentCapacity: nextValues.investmentCapacity.trim() || undefined,
-      propertyDetails: `${nextValues.availableCommercialProperty} (${nextValues.availableShowroomAreaSqFt})`.trim(),
+      propertyDetails: propParts.length > 0 ? propParts.join(' · ') : undefined,
       referenceId: receipt?.referenceId,
     });
   };
