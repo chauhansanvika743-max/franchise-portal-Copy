@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, ArrowRight, ShieldCheck, X } from 'lucide-react';
-import { OFFICIAL_REFERENCE_URL } from '../data/seoPages';
 import { trackEvent } from '../utils/analytics';
 
 interface WelcomeModalProps {
@@ -51,7 +50,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           </button>
 
           <p className="pr-10 text-xs font-semibold tracking-wide text-[#D4AF63]">
-            Independent Jewellery Franchise Resource · India
+            Jewellery Franchise India · Independent Information Portal
           </p>
           <h2
             id="welcome-modal-title"
@@ -119,17 +118,8 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             />
             <p>
               <strong className="text-[#14110F]">Independent Information Portal:</strong> No
-              registration fees or payments are collected here, and submission does not guarantee
-              allotment. Official applications go through{' '}
-              <a
-                href={OFFICIAL_REFERENCE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#7C1D26] underline underline-offset-2"
-              >
-                kalyanjewellers.net/franchising.php
-              </a>
-              .
+              registration fees or payments are collected here, and submitting a preliminary enquiry
+              does not guarantee franchise approval or showroom allotment.
             </p>
           </div>
 

@@ -36,9 +36,15 @@ export const Navbar: React.FC<NavbarProps> = ({
         <a
           href="/"
           onClick={(e) => handleNavClick(e, '/')}
-          className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] rounded"
+          className="flex items-center gap-3 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] rounded"
         >
-          Jewellery Franchise Guide
+          <span className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white">
+            Jewellery Franchise India
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline-block h-4 w-px bg-[#3A312B]" />
+          <span className="hidden sm:inline-block text-xs font-medium tracking-wide text-[#D4AF63]">
+            Kalyan Jewellers India
+          </span>
         </a>
 
         <nav

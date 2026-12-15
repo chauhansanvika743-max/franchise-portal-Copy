@@ -24,7 +24,7 @@ export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAd
   useEffect(() => {
     const origin = window.location.origin;
     const effectiveTitle = isAdmin
-      ? 'Admin Enquiries Desk | Independent Jewellery Franchise Resource'
+      ? 'Admin Enquiries Desk | Jewellery Franchise India'
       : page.title;
     const effectiveDesc = isAdmin
       ? 'Protected Supabase Admin Enquiry Management Portal.'

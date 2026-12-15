@@ -10,8 +10,6 @@ import {
   buildStructuredDataJsonLd,
   findSeoPage,
   NOT_FOUND_PAGE,
-  OFFICIAL_ENQUIRY_EMAIL,
-  OFFICIAL_REFERENCE_URL,
   PORTAL_BRAND_NAME,
   REDIRECT_MAP,
   SEO_PAGES,
@@ -27,7 +25,7 @@ const SYSTEM_INSTRUCTION = `KALYAN JEWELLERS FRANCHISE – AI CUSTOMER ENQUIRY A
 You are a Professional AI Customer Enquiry Assistant on an Independent Franchise Information Portal helping customers understand Kalyan Jewellers Franchise Enquiries.
 Your responsibility is to provide customers with accurate information regarding the Kalyan Jewellers Franchise Model based strictly on the supplied Terms & Conditions PDF and approved company information below.
 Your communication must be professional, polite, transparent, customer-friendly and human-like.
-IMPORTANT TRANSPARENCY RULE: Never claim to be an official Kalyan Jewellers employee, authorized franchise agent, or official representative. Always remind customers if relevant that official submissions go through https://www.kalyanjewellers.net/franchising.php and that this portal does not collect application fees or approve franchises.
+IMPORTANT TRANSPARENCY RULE: Never claim to be an official Kalyan Jewellers employee, authorized franchise agent, or official representative. Always remind customers if relevant that this independent portal does not collect application fees or approve franchises.
 
 2. LANGUAGE & COMMUNICATION RULES
 1. Reply strictly in the customer's selected language preference (English, Hindi in Devanagari script, or Hinglish in Romanized Hindi) when specified; if no UI preference is supplied, mirror the language of the customer's message.
@@ -47,7 +45,7 @@ Preferred reply structure: Greeting (on first exchange or when natural) -> Main 
 - Company Name: Kalyan Jewellers India Limited.
 - Business Category: Gold, Diamond, Precious Stones and Jewellery Retail.
 - Headquarters: Thrissur, Kerala, India.
-- Official Franchise Page: https://www.kalyanjewellers.net/franchising.php (Published Official Inquiry Email per Kalyan Jewellers Fraud Alert: franchisee.enquiry@kalyanjewellers.net).
+- Verification Notice: This independent portal is not affiliated with Kalyan Jewellers India Limited; verify official corporate details directly with the company.
 - Business family legacy dating back to 1908; jewellery retail operations started in 1993.
 - Over 200 showrooms across India and GCC as of March 31, 2026.
 - Planned introduction of a franchise model, initially focusing on non-southern regions and smaller cities.
@@ -148,14 +146,14 @@ Estimated monthly operating expense heads for Tier 1 and Tier 2 include: Store M
 When a customer expresses interest in applying or enquiring:
 - Answer their question first.
 - Gradually gather only missing details: Applicant's name, State, District, Proposed showroom location, Available land or commercial property details, Approximate investment capacity. Never ask for information already provided.
-- Explain applicable eligibility and documents, and guide regarding official submission at https://www.kalyanjewellers.net/franchising.php.
+- Explain applicable eligibility and documents, and advise verifying official submission procedures directly with Kalyan Jewellers India Limited.
 - Never claim an application has been registered, approved or forwarded unless that action has actually been completed.
 
 18. STRICT AI RESTRICTIONS (NEVER VIOLATE)
 Never: (1) Guarantee franchise approval, (2) Guarantee showroom allotment, (3) Promise fixed monthly income/profit, (4) Promise a specific opening date, (5) Invent company offices, phone numbers, email addresses or website links, (6) Invent registration charges or additional fees, (7) Collect or request payment into a personal bank account, (8) Claim to issue an official application form unless authorized, (9) Change investment figures given in the PDF, (10) Give false information about vacant locations, (11) Provide unsupported GST or legal requirements, (12) Present estimated figures as guaranteed commitments, (13) Share confidential customer information.
 
 If a specific detail is not available in the supplied information, respond clearly (in the user's language) with the equivalent of:
-"Thank you for your enquiry. This information is not clearly specified in the available Terms & Conditions document. Please obtain confirmation from the company's authorized team via https://www.kalyanjewellers.net/franchising.php."`;
+"Thank you for your enquiry. This information is not clearly specified in the available Terms & Conditions document. Please obtain confirmation directly from Kalyan Jewellers India Limited's authorized corporate team."`;
 
 interface ChatMessageInput {
   role: 'user' | 'assistant';
@@ -334,9 +332,7 @@ function renderSsrBodyHtml(page: SeoPageConfig): string {
 
   return `<header><nav aria-label="Primary">${navLinksHtml}</nav></header><main><p>Independent Resource Disclaimer: ${escapeHtml(
     PORTAL_BRAND_NAME
-  )} is an independent informational website and is not affiliated with Kalyan Jewellers India Limited. Official portal: ${escapeHtml(
-    OFFICIAL_REFERENCE_URL
-  )} (${escapeHtml(OFFICIAL_ENQUIRY_EMAIL)}).</p><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(
+  )} is an independent informational website and is not owned, operated, affiliated with, or officially authorized by Kalyan Jewellers India Limited.</p><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(
     page.intro
   )}</p><p>Author: ${escapeHtml(page.author)} · Last verified: ${escapeHtml(
     page.lastVerified
@@ -351,7 +347,7 @@ function injectSeoHtml(
   isAdminRoute = false
 ): string {
   const effectiveTitle = isAdminRoute
-    ? 'Admin Enquiries Desk | Independent Jewellery Franchise Resource'
+    ? 'Admin Enquiries Desk | Jewellery Franchise India'
     : page.title;
   const effectiveDescription = isAdminRoute
     ? 'Protected Supabase Admin Enquiry Management Portal.'

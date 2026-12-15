@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { COMPANY_FACTS } from '../data/franchiseKnowledge';
-import { OFFICIAL_REFERENCE_URL } from '../data/seoPages';
 import { trackEvent } from '../utils/analytics';
 
 interface HeroSectionProps {
+  onExploreInformation: () => void;
   onJumpToAssistant: () => void;
   onApplyNow: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
+  onExploreInformation,
   onJumpToAssistant,
   onApplyNow,
 }) => {
@@ -20,32 +21,42 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div className="mx-auto max-w-6xl px-6 py-12 lg:py-16">
         <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col justify-center lg:col-span-6">
-            <p className="text-sm font-medium tracking-wide text-[#D4AF63]">
-              Independent Franchise Resource · India Jewellery Retail Guide
+            <p className="inline-flex w-fit items-center rounded-md border border-[#D4AF63]/40 bg-[#1E1A17] px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-[#D4AF63]">
+              Jewellery Franchise India
             </p>
 
-            <h1 className="mt-3 font-display text-[clamp(2.25rem,3.9vw,3.5rem)] font-semibold leading-[1.08] tracking-tight text-white text-balance">
-              Jewellery Franchise Information &amp; Enquiry Guide India
+            <h1 className="mt-4 font-display text-[clamp(2.25rem,4vw,3.5rem)] font-semibold leading-[1.08] tracking-tight text-balance">
+              <span className="block text-white">Kalyan Jewellers India</span>{' '}
+              <span className="block text-[#D4AF63]">Franchise Information</span>
             </h1>
 
             <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-[#D8CFC0]">
-              Explore Kalyan Jewellers franchise investment estimates, showroom space norms,
-              eligibility criteria, and required document checklists compiled from supplied
-              reference documentation. Review transparent details before submitting an enquiry to
-              official channels.
+              Explore Kalyan Jewellers franchise information, investment requirements, eligibility
+              criteria, showroom specifications and enquiry guidance in India.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => {
+                  trackEvent('cta_click', { target: 'explore_franchise_info', placement: 'hero' });
+                  onExploreInformation();
+                }}
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#D4AF63] px-6 py-3 text-sm font-semibold text-[#14110F] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E0BE78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
+              >
+                <span>Explore Franchise Information</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
                   trackEvent('cta_click', { target: 'apply_now', placement: 'hero' });
                   onApplyNow();
                 }}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#D4AF63] px-6 py-3 text-sm font-semibold text-[#14110F] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E0BE78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg border border-[#D4AF63] bg-[#1E1A17] px-5 py-3 text-sm font-semibold text-[#D4AF63] whitespace-nowrap shrink-0 transition-colors hover:bg-[#2A241E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
               >
                 <span>APPLY NOW</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
               <button
@@ -60,19 +71,18 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </button>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs leading-relaxed text-[#A89E92]">
+            <div className="mt-6 flex items-start gap-2.5 border-t border-[#2D2621] pt-4 text-xs leading-relaxed text-[#D8CFC0]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF63]" aria-hidden="true" />
+              <p>
+                Independent information resource operated by{' '}
+                <strong className="text-white">Jewellery Franchise India</strong>{' '}
+                (jewelleryfranchiseindia.com). Not owned, operated, or officially authorized by
+                Kalyan Jewellers India Limited.
+              </p>
+            </div>
+
+            <div className="mt-3 text-xs leading-relaxed text-[#A89E92]">
               <span>Last verified: 2026-12-10</span>
-              <span aria-hidden="true">·</span>
-              <a
-                href={OFFICIAL_REFERENCE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent('official_portal_outbound', { placement: 'hero' })}
-                className="inline-flex items-center gap-1 text-[#D4AF63] underline underline-offset-4 hover:text-white transition-colors"
-              >
-                <span>Official Kalyan Jewellers Franchising Page</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
             </div>
           </div>
 
@@ -99,7 +109,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               ) : (
                 <div className="flex h-full min-h-[320px] flex-col items-center justify-center bg-gradient-to-br from-[#1E1A17] to-[#2C241E] p-8 text-center">
                   <span className="font-display text-3xl font-semibold text-[#D4AF63]">
-                    Jewellery Franchise Guide
+                    Jewellery Franchise India
                   </span>
                   <span className="mt-2 text-sm text-[#D8CFC0]">
                     Independent Franchise Research &amp; Enquiry Resource

@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
-import { IndependentDisclaimerBanner } from './components/IndependentDisclaimerBanner';
 import { HeroSection } from './components/HeroSection';
 import {
   EnquiryAssistant,
@@ -12,7 +11,6 @@ import type { TierKey } from './components/InvestmentSection';
 import {
   findSeoPage,
   NOT_FOUND_PAGE,
-  OFFICIAL_REFERENCE_URL,
   PORTAL_BRAND_NAME,
   REDIRECT_MAP,
   SEO_PAGES,
@@ -20,7 +18,6 @@ import {
 import {
   getAnalyticsConsent,
   setAnalyticsConsent,
-  trackEvent,
   type ConsentChoice,
 } from './utils/analytics';
 
@@ -193,28 +190,41 @@ export default function App() {
 
   const scrollTimerRef = React.useRef<number | null>(null);
 
-  const scrollToEnquiryForm = useCallback((attempt = 0) => {
+  const scrollToSection = useCallback((elementId: string, focusId?: string, attempt = 0) => {
     if (scrollTimerRef.current !== null) {
       window.clearTimeout(scrollTimerRef.current);
       scrollTimerRef.current = null;
     }
-    const el = document.getElementById('enquiry-form');
+    const el = document.getElementById(elementId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const input = document.getElementById('enquiry-name') as HTMLInputElement | null;
-      if (input) {
-        scrollTimerRef.current = window.setTimeout(() => {
-          input.focus({ preventScroll: true });
-        }, 350);
+      if (focusId) {
+        const input = document.getElementById(focusId) as HTMLInputElement | null;
+        if (input) {
+          scrollTimerRef.current = window.setTimeout(() => {
+            input.focus({ preventScroll: true });
+          }, 350);
+        }
       }
       return;
     }
     if (attempt < 25) {
       scrollTimerRef.current = window.setTimeout(() => {
-        scrollToEnquiryForm(attempt + 1);
+        scrollToSection(elementId, focusId, attempt + 1);
       }, 100);
     }
   }, []);
+
+  const scrollToEnquiryForm = useCallback(
+    (attempt = 0) => {
+      scrollToSection('enquiry-form', 'enquiry-name', attempt);
+    },
+    [scrollToSection]
+  );
+
+  const scrollToFranchiseInfo = useCallback(() => {
+    scrollToSection('guides');
+  }, [scrollToSection]);
 
   useEffect(() => {
     return () => {
@@ -261,7 +271,6 @@ export default function App() {
       />
 
       <main>
-        <IndependentDisclaimerBanner />
 
         {isAdminRoute && (
           <Suspense fallback={<SectionFallback />}>
@@ -272,6 +281,7 @@ export default function App() {
         {isHome && (
           <>
             <HeroSection
+              onExploreInformation={scrollToFranchiseInfo}
               onJumpToAssistant={jumpToAssistant}
               onApplyNow={() => handleApplyNow()}
             />
@@ -333,21 +343,10 @@ export default function App() {
                 {PORTAL_BRAND_NAME}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-[#A89E92]">
-                An independent educational resource covering Indian jewellery franchise
-                requirements, investment schedules, and enquiry readiness. Not affiliated with,
-                operated by, or endorsed by Kalyan Jewellers India Limited.
-              </p>
-              <p className="mt-3 text-xs text-[#A89E92]">
-                Official Kalyan Jewellers Website:{' '}
-                <a
-                  href={OFFICIAL_REFERENCE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvent('official_portal_outbound', { placement: 'footer' })}
-                  className="text-[#D4AF63] underline underline-offset-4 hover:text-white"
-                >
-                  kalyanjewellers.net/franchising.php
-                </a>
+                Jewellery Franchise India (jewelleryfranchiseindia.com) is an independent
+                educational resource covering Indian jewellery franchise requirements, investment
+                schedules, and enquiry readiness. Not owned, operated, affiliated with, or
+                officially authorized by Kalyan Jewellers India Limited.
               </p>
             </div>
 

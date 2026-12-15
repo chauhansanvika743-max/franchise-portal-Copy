@@ -56,31 +56,31 @@ export interface SeoPageConfig {
   relatedLinks: RelatedGuideLink[];
 }
 
-export const PORTAL_BRAND_NAME = 'Independent Jewellery Franchise Resource (India)';
-export const OFFICIAL_REFERENCE_URL = 'https://www.kalyanjewellers.net/franchising.php';
-export const OFFICIAL_ENQUIRY_EMAIL = 'franchisee.enquiry@kalyanjewellers.net';
+export const PORTAL_BRAND_NAME = 'Jewellery Franchise India';
+export const PORTAL_DOMAIN = 'https://www.jewelleryfranchiseindia.com/';
 export const LAST_VERIFIED_DATE = '2026-12-10';
-export const EDITORIAL_AUTHOR = 'Franchise Research Desk · Independent Editorial Team';
+export const EDITORIAL_AUTHOR = 'Franchise Research Desk · Jewellery Franchise India';
 
 export const SEO_PAGES: SeoPageConfig[] = [
   {
     path: '/',
     navLabel: 'Home',
     breadcrumbLabel: 'Home',
-    primaryKeyword: 'Kalyan Jewellers Franchise',
+    primaryKeyword: 'Kalyan Jewellers India Franchise Information',
     searchIntent: 'Navigational / Hub',
-    title: 'Kalyan Jewellers Franchise Guide & Enquiry Info India',
+    title: 'Kalyan Jewellers India Franchise Information | Jewellery Franchise India',
     description:
-      'Explore Kalyan Jewellers franchise investment, eligibility, showroom space, and 8 required documents. Independent guide with AI assistant and official links.',
+      'Explore Kalyan Jewellers India franchise information, investment costs, eligibility criteria, showroom specs, and enquiry guidance on Jewellery Franchise India.',
     keywords: [
+      'Kalyan Jewellers India Franchise Information',
       'Kalyan Jewellers Franchise',
-      'Jewellery Franchise Opportunities in India 2026',
-      'Jewellery Business Investment',
+      'Jewellery Franchise India',
+      'Jewellery Business Investment India',
     ],
-    kicker: 'Independent Franchise Information Resource · India',
-    h1: 'Jewellery Franchise Information & Enquiry Guide India',
+    kicker: 'Jewellery Franchise India · Kalyan Jewellers India',
+    h1: 'Kalyan Jewellers India Franchise Information',
     intro:
-      'An independent educational portal organizing Kalyan Jewellers franchise Terms & Conditions, investment schedules, eligibility norms, document readiness, and official verification links.',
+      'Explore Kalyan Jewellers franchise information, investment requirements, eligibility criteria, showroom specifications and enquiry guidance in India.',
     lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
@@ -144,17 +144,17 @@ export const SEO_PAGES: SeoPageConfig[] = [
         bullets: [
           'Strategic franchise focus targets non-southern markets and smaller cities.',
           'Showrooms are built and operated strictly to company design, merchandising, and billing standards.',
-          'All official franchise enquiries must go directly through kalyanjewellers.net/franchising.php.',
+          'All official franchise evaluations and final approvals are handled directly by Kalyan Jewellers India Limited.',
         ],
       },
       {
-        heading: 'Official Anti-Fraud Verification',
-        provenance: 'Officially Published Reference',
+        heading: 'Anti-Fraud Verification Advisory',
+        provenance: 'Independent Editorial Guide',
         paragraphs: [
           'Kalyan Jewellers publishes a Fraud Alert advising prospective applicants never to pay personal bank accounts or rely on unverified agents promising instant franchise allotment.',
         ],
         callout:
-          'Verify all official communications against franchisee.enquiry@kalyanjewellers.net and https://www.kalyanjewellers.net/franchising.php.',
+          'Verify all official communications and written documentation directly with Kalyan Jewellers India Limited before making any financial or real estate commitment.',
       },
     ],
     relatedLinks: [
@@ -387,7 +387,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
       {
         path: '/apply-jewellery-franchise-guide',
         anchorText: 'Step-by-Step Application Guide',
-        context: 'Follow the official enquiry workflow via kalyanjewellers.net.',
+        context: 'Follow the step-by-step readiness and submission verification workflow.',
       },
     ],
   },
@@ -610,16 +610,16 @@ export const SEO_PAGES: SeoPageConfig[] = [
     searchIntent: 'Transactional / Enquiry',
     title: 'How to Apply for Kalyan Jewellers Franchise Safely India',
     description:
-      'Step-by-step guide to preparing documents, checking eligibility, avoiding franchise scams, and submitting directly on kalyanjewellers.net/franchising.php.',
+      'Step-by-step guide to preparing documents, checking eligibility, avoiding franchise scams, and verifying franchise procedures in India.',
     keywords: [
       'apply Kalyan Jewellers franchise',
-      'official Kalyan Jewellers franchise portal',
+      'Kalyan Jewellers franchise application steps',
       'jewellery franchise application process',
     ],
     kicker: 'Step-by-Step Verification · Guide 10',
     h1: 'How to Prepare & Submit Your Franchise Application Safely',
     intro:
-      'Follow a disciplined checklist from readiness verification to official company portal submission while protecting yourself against unauthorized intermediaries.',
+      'Follow a disciplined checklist from readiness verification to final corporate submission while protecting yourself against unauthorized intermediaries.',
     lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'Article',
@@ -635,7 +635,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
           'Step 2: Verify baseline eligibility (age 22+, Graduate, Indian resident, CIBIL 700–900).',
           'Step 3: Compile all 8 scanned documents plus a 360-degree site video.',
           'Step 4: Confirm Registration, NOC, and License readiness for site visit scheduling.',
-          'Step 5: Submit directly via https://www.kalyanjewellers.net/franchising.php or email franchisee.enquiry@kalyanjewellers.net.',
+          'Step 5: Verify territory availability and submit directly through Kalyan Jewellers India Limited’s verified corporate channels.',
         ],
       },
     ],
@@ -756,10 +756,10 @@ export const SEO_PAGES: SeoPageConfig[] = [
         sourceNote: 'Supplied Applicant Eligibility Standards',
       },
       {
-        question: 'Where do I submit an official Kalyan Jewellers franchise application?',
+        question: 'How is an official Kalyan Jewellers franchise application evaluated?',
         answer:
-          'Official submissions must be made directly through Kalyan Jewellers at https://www.kalyanjewellers.net/franchising.php or via the published official email franchisee.enquiry@kalyanjewellers.net.',
-        sourceNote: 'Official Kalyan Jewellers Franchising & Fraud Alert Page',
+          'All official franchise evaluations, territory approvals, and agreements are handled directly by Kalyan Jewellers India Limited through their verified corporate channels. Never transfer funds to unverified intermediaries or personal bank accounts.',
+        sourceNote: 'Independent Verification & Anti-Fraud Advisory',
       },
     ],
     relatedLinks: [
@@ -781,32 +781,32 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Contact & Preliminary Enquiry',
     primaryKeyword: 'Kalyan Jewellers Franchise Contact Enquiry',
     searchIntent: 'Transactional / Enquiry',
-    title: 'Preliminary Franchise Enquiry Form & Official Contact Info',
+    title: 'Preliminary Franchise Enquiry Form | Jewellery Franchise India',
     description:
-      'Submit your preliminary jewellery franchise readiness enquiry with city, investment tier, and supporting document upload, plus official Kalyan Jewellers links.',
+      'Submit your preliminary jewellery franchise readiness enquiry with city, investment tier, and supporting document upload on Jewellery Franchise India.',
     keywords: [
       'Kalyan Jewellers franchise enquiry form',
-      'franchisee.enquiry@kalyanjewellers.net',
+      'Kalyan Jewellers franchise contact India',
       'jewellery franchise contact India',
     ],
-    kicker: 'Enquiry Submission & Official Channel · Guide 13',
-    h1: 'Preliminary Franchise Enquiry & Official Verification Contact',
+    kicker: 'Enquiry Submission & Readiness · Guide 13',
+    h1: 'Preliminary Franchise Enquiry & Verification Notice',
     intro:
-      'Prepare and log your preliminary franchise enquiry details below, or navigate directly to Kalyan Jewellers India Limited official franchising channels.',
+      'Prepare and log your preliminary franchise readiness enquiry below on Jewellery Franchise India.',
     lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'ContactPage',
     sections: [
       {
-        heading: 'Official Kalyan Jewellers Franchising Channels',
-        provenance: 'Officially Published Reference',
+        heading: 'Independent Portal & Corporate Verification Notice',
+        provenance: 'Supplied Document Figures',
         paragraphs: [
-          'This portal is an independent informational tool. For authoritative franchise consideration, always verify correspondence and submit directly through official channels.',
+          'This portal is an independent informational tool for organizing preliminary readiness details. Final evaluations and franchise agreements are handled exclusively by Kalyan Jewellers India Limited.',
         ],
         bullets: [
-          'Official Franchising Webpage: https://www.kalyanjewellers.net/franchising.php',
-          'Published Official Inquiry Email: franchisee.enquiry@kalyanjewellers.net',
+          'Corporate Name: Kalyan Jewellers India Limited',
           'Corporate Headquarters: Thrissur, Kerala, India',
+          'Anti-Fraud Advisory: Never remit fees to intermediaries or personal accounts claiming instant allotment.',
         ],
       },
     ],
@@ -829,9 +829,9 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Privacy Policy',
     primaryKeyword: 'Franchise Portal Privacy Policy',
     searchIntent: 'Informational',
-    title: 'Privacy Policy | Independent Jewellery Franchise Resource',
+    title: 'Privacy Policy | Jewellery Franchise India',
     description:
-      'Read how this independent jewellery franchise portal collects, protects in Supabase, retains, and respects your enquiry and property data.',
+      'Read how Jewellery Franchise India collects, protects in Supabase, retains, and respects your enquiry and property data.',
     keywords: [
       'jewellery franchise portal privacy policy',
       'Supabase data protection enquiry form',
@@ -840,7 +840,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     kicker: 'Data Protection & Governance · Policy 01',
     h1: 'Privacy Policy',
     intro:
-      'This Privacy Policy explains what applicant and showroom property information is collected by Independent Jewellery Franchise Resource (India), how it is secured in Supabase, how long it is retained, and how you can exercise data correction or deletion rights.',
+      'This Privacy Policy explains what applicant and showroom property information is collected by Jewellery Franchise India (jewelleryfranchiseindia.com), how it is secured in Supabase, how long it is retained, and how you can exercise data correction or deletion rights.',
     lastVerified: '2026-12-12',
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
@@ -940,7 +940,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
       {
         path: '/contact-and-grievance',
         anchorText: 'Contact & Grievance Information',
-        context: 'Check privacy request steps, operator confirmation status, and official Kalyan Jewellers links.',
+        context: 'Check privacy request steps and independent portal operator confirmation status.',
       },
       {
         path: '/contact-enquiry',
@@ -955,7 +955,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Terms & Conditions',
     primaryKeyword: 'Franchise Portal Terms and Conditions',
     searchIntent: 'Informational',
-    title: 'Terms & Conditions | Independent Franchise Resource',
+    title: 'Terms & Conditions | Jewellery Franchise India',
     description:
       'Review portal terms: enquiry submissions do not guarantee approval, investment figures are approximate, and no payments are collected online.',
     keywords: [
@@ -966,7 +966,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     kicker: 'Usage Terms & Disclosures · Policy 02',
     h1: 'Terms & Conditions',
     intro:
-      'By accessing or submitting a preliminary enquiry through Independent Jewellery Franchise Resource (India), you agree to the usage terms and commercial disclosures set out below.',
+      'By accessing or submitting a preliminary enquiry through Jewellery Franchise India (jewelleryfranchiseindia.com), you agree to the usage terms and commercial disclosures set out below.',
     lastVerified: '2026-12-12',
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
@@ -999,7 +999,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
         provenance: 'Officially Published Reference',
         paragraphs: [
           'This portal does not charge, invoice, or collect any registration fees, application charges, processing deposits, or security money.',
-          'Prospective applicants must NEVER transfer money to any personal bank account, intermediary, or unverified website without verified official written documentation issued directly through Kalyan Jewellers India Limited (official reference: https://www.kalyanjewellers.net/franchising.php and franchisee.enquiry@kalyanjewellers.net).',
+          'Prospective applicants must NEVER transfer money to any personal bank account, intermediary, or unverified website without verified official written documentation issued directly by Kalyan Jewellers India Limited.',
         ],
         callout:
           'Never sign a commercial property lease or remit funds solely on the basis of preliminary portal figures.',
@@ -1043,13 +1043,13 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Disclaimer',
     primaryKeyword: 'Independent Franchise Portal Disclaimer',
     searchIntent: 'Informational',
-    title: 'Independent Portal Disclaimer | Franchise Guide India',
+    title: 'Independent Portal Disclaimer | Jewellery Franchise India',
     description:
-      'Clarification of independent operation, zero affiliation or endorsement by Kalyan Jewellers India Limited, and official verification links.',
+      'Clarification of independent operation, zero affiliation or endorsement by Kalyan Jewellers India Limited, and verification guidance.',
     keywords: [
       'Kalyan Jewellers franchise portal disclaimer',
       'independent franchise resource India',
-      'official franchising verification',
+      'franchise verification guidance',
     ],
     kicker: 'Independence & Accuracy Notice · Policy 03',
     h1: 'Disclaimer',
@@ -1064,7 +1064,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
         heading: '1. Independent Portal Status — Not Officially Authorized',
         provenance: 'Independent Editorial Guide',
         paragraphs: [
-          'Independent Jewellery Franchise Resource (India) (https://franchise-portal-copy.vercel.app/) is an independently operated educational information and preliminary enquiry preparation website.',
+          'Jewellery Franchise India (https://www.jewelleryfranchiseindia.com/) is an independently operated educational information and preliminary enquiry preparation website.',
           'This portal is NOT operated by, affiliated with, endorsed by, sponsored by, partnered with, or officially authorized as an agent or franchise desk of Kalyan Jewellers India Limited.',
         ],
         callout:
@@ -1075,7 +1075,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
         provenance: 'Officially Published Reference',
         paragraphs: [
           'We do not invent, modify, or replace official Kalyan Jewellers India Limited policies, eligibility standards, fee schedules, or regional vacancy maps. All official franchise evaluations, territory decisions, and contractual terms are governed exclusively by Kalyan Jewellers India Limited.',
-          'Applicants should verify every commercial figure, eligibility requirement, and policy update directly via the official Kalyan Jewellers franchising portal at https://www.kalyanjewellers.net/franchising.php or official inquiry address franchisee.enquiry@kalyanjewellers.net.',
+          'Applicants should verify every commercial figure, eligibility requirement, and policy update directly with Kalyan Jewellers India Limited prior to making any financial or real estate commitment.',
         ],
       },
       {
@@ -1101,7 +1101,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
       {
         path: '/contact-and-grievance',
         anchorText: 'Contact & Grievance Information',
-        context: 'View official Kalyan Jewellers verification links and operator status.',
+        context: 'View privacy request instructions and portal operator confirmation status.',
       },
       {
         path: '/privacy-policy',
@@ -1116,7 +1116,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Refund & Cancellation Policy',
     primaryKeyword: 'Franchise Portal Refund and Cancellation Policy',
     searchIntent: 'Informational',
-    title: 'Refund & Cancellation Policy | Franchise Resource India',
+    title: 'Refund & Cancellation Policy | Jewellery Franchise India',
     description:
       'Zero portal processing fees collected, enquiry withdrawal procedure, and reference notes on administrative fees and refundable security terms.',
     keywords: [
@@ -1140,7 +1140,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
           'This portal does not charge any registration fees, application fees, consultation fees, or security deposits, and provides no online payment gateway. Because no money is collected or processed by this website, no portal payment refunds apply.',
         ],
         callout:
-          'If anyone contacts you claiming to represent this website or Kalyan Jewellers demanding payment into an unverified or personal account, do not pay and verify directly on https://www.kalyanjewellers.net/franchising.php.',
+          'If anyone contacts you claiming to represent this website or Kalyan Jewellers demanding payment into an unverified or personal account, do not pay and verify directly with the company.',
       },
       {
         heading: '2. Cancelling or Withdrawing Your Preliminary Portal Enquiry',
@@ -1192,18 +1192,18 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Contact & Grievance Information',
     primaryKeyword: 'Franchise Portal Contact and Grievance Information',
     searchIntent: 'Transactional / Enquiry',
-    title: 'Contact & Grievance Info | Franchise Resource India',
+    title: 'Contact & Grievance Info | Jewellery Franchise India',
     description:
-      'Access data correction and deletion steps, portal grievance confirmation notices, and verified official Kalyan Jewellers franchising channels.',
+      'Access data correction and deletion steps, portal grievance confirmation notices, and independent verification guidance.',
     keywords: [
       'franchise portal grievance officer',
       'data deletion request contact',
-      'official Kalyan Jewellers franchise email',
+      'jewellery franchise grievance contact',
     ],
-    kicker: 'Portal Grievance & Official Contacts · Policy 05',
+    kicker: 'Portal Grievance & Verification · Policy 05',
     h1: 'Contact & Grievance Information',
     intro:
-      'Transparency directory detailing independent portal operator confirmation status, how to lodge privacy, correction, or enquiry withdrawal requests, and verified official corporate channels for Kalyan Jewellers India Limited.',
+      'Transparency directory detailing independent portal operator confirmation status and how to lodge privacy, correction, or enquiry withdrawal requests.',
     lastVerified: '2026-12-12',
     author: EDITORIAL_AUTHOR,
     pageType: 'ContactPage',
@@ -1218,7 +1218,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
         table: {
           headers: ['Portal Legal / Grievance Field', 'Current Publication Status'],
           rows: [
-            ['Portal Brand Name', 'Independent Jewellery Franchise Resource (India)'],
+            ['Portal Brand & Domain', 'Jewellery Franchise India (jewelleryfranchiseindia.com)'],
             ['Portal Legal Entity Name', 'To be confirmed'],
             ['Registered Office / Postal Address', 'To be confirmed'],
             ['Designated Grievance & Privacy Officer', 'To be confirmed'],
@@ -1242,15 +1242,15 @@ export const SEO_PAGES: SeoPageConfig[] = [
         ],
       },
       {
-        heading: '3. Official Kalyan Jewellers Franchising Channels (Verified Reference)',
-        provenance: 'Officially Published Reference',
+        heading: '3. Independent Portal & Corporate Verification Notice',
+        provenance: 'Independent Editorial Guide',
         paragraphs: [
-          'For official franchise enquiries, application submission, territory verification, or fraud reporting directly with Kalyan Jewellers India Limited, use only their published official channels:',
+          'Jewellery Franchise India is not owned, operated, affiliated with, or officially authorized by Kalyan Jewellers India Limited. Any official franchise evaluation or contractual confirmation must be verified directly with Kalyan Jewellers India Limited.',
         ],
         bullets: [
-          'Official Franchising Webpage: https://www.kalyanjewellers.net/franchising.php',
-          'Published Official Franchise Inquiry Email: franchisee.enquiry@kalyanjewellers.net',
-          'Corporate Headquarters City (per supplied reference): Thrissur, Kerala, India (verify full corporate street address and official phone directory directly on kalyanjewellers.net)',
+          'Company Name: Kalyan Jewellers India Limited',
+          'Corporate Headquarters City (per supplied reference): Thrissur, Kerala, India',
+          'Anti-Fraud Reminder: Never remit registration fees or deposits to third-party agents or personal bank accounts.',
         ],
       },
     ],
@@ -1280,7 +1280,7 @@ export const NOT_FOUND_PAGE: SeoPageConfig = {
   breadcrumbLabel: 'Page Not Found',
   primaryKeyword: '404 Not Found',
   searchIntent: 'Informational',
-  title: 'Page Not Found | Independent Jewellery Franchise Resource',
+  title: 'Page Not Found | Jewellery Franchise India',
   description:
     'The requested page could not be found. Browse verified Kalyan Jewellers franchise investment, eligibility, document, and enquiry guides.',
   keywords: ['404', 'Franchise Guide'],

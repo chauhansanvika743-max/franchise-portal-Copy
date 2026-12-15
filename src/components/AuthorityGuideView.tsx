@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
 import {
-  OFFICIAL_REFERENCE_URL,
   SEO_PAGES,
   type SeoPageConfig,
 } from '../data/seoPages';
@@ -76,17 +75,6 @@ export const AuthorityGuideView: React.FC<AuthorityGuideViewProps> = ({
             <span>{page.author}</span>
             <span aria-hidden="true">·</span>
             <span>Last verified: {page.lastVerified}</span>
-            <span aria-hidden="true">·</span>
-            <a
-              href={OFFICIAL_REFERENCE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackEvent('official_portal_outbound', { placement: 'guide_header' })}
-              className="inline-flex items-center gap-1 text-[#D4AF63] underline underline-offset-4 hover:text-white transition-colors"
-            >
-              <span>Official Kalyan Jewellers Reference</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
           </div>
         </div>
       </div>

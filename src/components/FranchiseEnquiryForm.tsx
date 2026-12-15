@@ -16,7 +16,6 @@ import {
   SPACE_INCONSISTENCY_ADVISORY,
   SPACE_REQUIREMENTS,
 } from '../data/franchiseKnowledge';
-import { OFFICIAL_REFERENCE_URL } from '../data/seoPages';
 import { trackEvent } from '../utils/analytics';
 import {
   getEdgeFunctionUrl,
@@ -367,7 +366,7 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
         return 'You appear to be offline. Please reconnect to the internet and try again.';
       }
       return flow === 'enquiry'
-        ? 'Unable to connect to the Supabase enquiry service (submit-enquiry may not be deployed yet on this Supabase project, or the browser blocked a CORS/network request). Please retry shortly or submit directly via https://www.kalyanjewellers.net/franchising.php.'
+        ? 'Unable to connect to the Supabase enquiry service (submit-enquiry may not be deployed yet on this Supabase project, or the browser blocked a CORS/network request). Please retry shortly.'
         : 'Unable to connect to the Supabase document upload service (create-upload-url may not be deployed yet or the network connection was interrupted). Your enquiry reference is saved—you can retry uploading shortly.';
     }
 
@@ -394,7 +393,7 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
 
     if (!isSupabaseConfigured) {
       setServerError(
-        'Supabase project credentials (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) are not configured in this environment yet. Official applications may be submitted directly at https://www.kalyanjewellers.net/franchising.php.'
+        'Supabase project credentials (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) are not configured in this environment yet. Preliminary enquiries cannot be recorded until configured.'
       );
       return;
     }
@@ -451,7 +450,7 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
         }
         if (status === 404 || typed.code === 'NOT_FOUND') {
           throw new Error(
-            'The Supabase submit-enquiry Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404). Please deploy the Edge Function and apply pending migrations, or submit directly via https://www.kalyanjewellers.net/franchising.php.'
+            'The Supabase submit-enquiry Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404). Please deploy the Edge Function and apply pending migrations before submitting.'
           );
         }
         throw new Error(
@@ -777,16 +776,8 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
                   </p>
                   <p>
                     Your contact records are stored privately in Supabase PostgreSQL (never sold or
-                    exposed publicly). Submit official applications directly at{' '}
-                    <a
-                      href={OFFICIAL_REFERENCE_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-[#7C1D26] underline underline-offset-2"
-                    >
-                      kalyanjewellers.net/franchising.php
-                    </a>
-                    .
+                    exposed publicly). Please verify all commercial commitments directly with the
+                    franchisor before leasing property or remitting funds.
                   </p>
                 </div>
               </div>
