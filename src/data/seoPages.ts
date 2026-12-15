@@ -58,7 +58,7 @@ export interface SeoPageConfig {
 
 export const PORTAL_BRAND_NAME = 'Jewellery Franchise India';
 export const PORTAL_DOMAIN = 'https://www.jewelleryfranchiseindia.com/';
-export const LAST_VERIFIED_DATE = '2026-12-10';
+export const LAST_VERIFIED_DATE = '2026';
 export const EDITORIAL_AUTHOR = 'Franchise Research Desk · Jewellery Franchise India';
 
 export const SEO_PAGES: SeoPageConfig[] = [
@@ -841,7 +841,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     h1: 'Privacy Policy',
     intro:
       'This Privacy Policy explains what applicant and showroom property information is collected by Jewellery Franchise India (jewelleryfranchiseindia.com), how it is secured in Supabase, how long it is retained, and how you can exercise data correction or deletion rights.',
-    lastVerified: '2026-12-12',
+    lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
     category: 'legal',
@@ -967,7 +967,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     h1: 'Terms & Conditions',
     intro:
       'By accessing or submitting a preliminary enquiry through Jewellery Franchise India (jewelleryfranchiseindia.com), you agree to the usage terms and commercial disclosures set out below.',
-    lastVerified: '2026-12-12',
+    lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
     category: 'legal',
@@ -1055,7 +1055,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     h1: 'Disclaimer',
     intro:
       'Please read this Disclaimer carefully regarding the independent operational status of this portal, brand non-affiliation, and accuracy verification requirements.',
-    lastVerified: '2026-12-12',
+    lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
     category: 'legal',
@@ -1128,7 +1128,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     h1: 'Refund & Cancellation Policy',
     intro:
       'Clarification on fee collection on this independent portal, how to cancel or withdraw a preliminary enquiry, and reference notes regarding official franchise fee and security deposit terms.',
-    lastVerified: '2026-12-12',
+    lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'WebPage',
     category: 'legal',
@@ -1204,7 +1204,7 @@ export const SEO_PAGES: SeoPageConfig[] = [
     h1: 'Contact & Grievance Information',
     intro:
       'Transparency directory detailing independent portal operator confirmation status and how to lodge privacy, correction, or enquiry withdrawal requests.',
-    lastVerified: '2026-12-12',
+    lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'ContactPage',
     category: 'legal',

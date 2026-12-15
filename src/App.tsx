@@ -423,7 +423,7 @@ export default function App() {
           {/* Privacy & Analytics Consent Preferences (Non-blocking) */}
           <div className="mt-6 flex flex-col justify-between gap-4 text-xs text-[#A89E92] sm:flex-row sm:items-center">
             <p>
-              Last verified: 2026-12-10 · All figures reflect supplied documents or illustrative
+              Last verified: 2026 · All figures reflect supplied documents or illustrative
               assumptions only.
             </p>
 

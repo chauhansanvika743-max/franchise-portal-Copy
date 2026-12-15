@@ -82,7 +82,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
 
             <div className="mt-3 text-xs leading-relaxed text-[#A89E92]">
-              <span>Last verified: 2026-12-10</span>
+              <span>Last verified: 2026</span>
             </div>
           </div>
 
