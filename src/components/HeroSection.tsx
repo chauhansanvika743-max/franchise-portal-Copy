@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { COMPANY_FACTS } from '../data/franchiseKnowledge';
 import { trackEvent } from '../utils/analytics';
+import heroShowroomWebp from '../assets/images/hero_jewellery_showroom_1796892692910.webp';
+import heroShowroomJpg from '../assets/images/hero_jewellery_showroom_1796892692910.jpg';
 
 interface HeroSectionProps {
   onExploreInformation: () => void;
@@ -90,12 +92,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <div className="relative h-full min-h-[300px] overflow-hidden rounded-xl border border-[#3A312B] bg-[#1E1A17]">
               {!imgError ? (
                 <picture className="block h-full w-full">
-                  <source
-                    srcSet="/src/assets/images/hero_jewellery_showroom_1796892692910.webp"
-                    type="image/webp"
-                  />
+                  <source srcSet={heroShowroomWebp} type="image/webp" />
                   <img
-                    src="/src/assets/images/hero_jewellery_showroom_1796892692910.jpg"
+                    src={heroShowroomJpg}
                     alt="Luxury Indian gold and diamond jewellery showroom interior featuring travertine marble flooring, dark walnut counters, and warm display lighting"
                     width={1200}
                     height={900}

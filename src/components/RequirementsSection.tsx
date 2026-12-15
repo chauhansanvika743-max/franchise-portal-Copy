@@ -5,6 +5,8 @@ import {
   REQUIRED_DOCUMENTS,
   SUPPORT_ITEMS,
 } from '../data/franchiseKnowledge';
+import heritageCraftWebp from '../assets/images/heritage_gold_craftsmanship_1796892691806.webp';
+import heritageCraftJpg from '../assets/images/heritage_gold_craftsmanship_1796892691806.jpg';
 
 const DOC_STORAGE_KEY = 'kj_franchise_doc_checklist_v1';
 
@@ -154,12 +156,9 @@ export const RequirementsSection: React.FC = () => {
             <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-[#E6DFD1] bg-[#1E1A17]">
               {!imgError ? (
                 <picture className="block h-full w-full">
-                  <source
-                    srcSet="/src/assets/images/heritage_gold_craftsmanship_1796892691806.webp"
-                    type="image/webp"
-                  />
+                  <source srcSet={heritageCraftWebp} type="image/webp" />
                   <img
-                    src="/src/assets/images/heritage_gold_craftsmanship_1796892691806.jpg"
+                    src={heritageCraftJpg}
                     alt="Intricate 22K Indian gold and diamond necklace displayed on raw ivory silk and natural travertine stone"
                     width={1200}
                     height={900}

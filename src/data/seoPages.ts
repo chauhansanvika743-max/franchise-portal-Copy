@@ -74,8 +74,12 @@ export const SEO_PAGES: SeoPageConfig[] = [
     keywords: [
       'Kalyan Jewellers India Franchise Information',
       'Kalyan Jewellers Franchise',
+      'Kalyan Jewellers Franchise Cost',
+      'Kalyan Jewellers Dealership',
+      'Kalyan Jewellers Franchise Requirements',
+      'Kalyan Jewellers Franchise Application',
+      'Kalyan Jewellers Franchise Enquiry',
       'Jewellery Franchise India',
-      'Jewellery Business Investment India',
     ],
     kicker: 'Jewellery Franchise India · Kalyan Jewellers India',
     h1: 'Kalyan Jewellers India Franchise Information',
@@ -86,11 +90,75 @@ export const SEO_PAGES: SeoPageConfig[] = [
     pageType: 'WebPage',
     sections: [
       {
-        heading: 'Franchise Model Overview & Official Reference',
+        heading: 'Kalyan Jewellers Franchise & Dealership Model Overview',
         provenance: 'Supplied Document Figures',
         paragraphs: [
           'Kalyan Jewellers India Limited, headquartered in Thrissur, Kerala, traces its family business roots to 1908 and launched jewellery retail operations in 1993, reaching over 200 showrooms across India and the GCC as of March 31, 2026.',
-          'Under the planned franchise framework focusing initially on non-southern regions and smaller cities, franchisees develop and operate showrooms according to company specifications under a 10-year Franchise Agreement.',
+          'Under the planned franchise and dealership framework focusing initially on non-southern regions and smaller cities, franchisees develop and operate showrooms according to company specifications under a 10-year Franchise Agreement. Jewellery Franchise India (jewelleryfranchiseindia.com) is an independent information portal and is not owned, operated, or officially authorized by Kalyan Jewellers India Limited.',
+        ],
+      },
+      {
+        heading: 'Kalyan Jewellers Franchise Cost & Tier 1 Investment Schedule',
+        provenance: 'Supplied Document Figures',
+        paragraphs: [
+          'In the supplied Tier 1 franchise investment breakdown, the 6 itemized capital components total ₹7,35,70,000, while the supplied document states an approximate total of ₹7.5 Crore (a ₹14,30,000 variance shown transparently without alteration). Tier 2 and Tier 3 capital schedules remain marked To be confirmed.',
+        ],
+        table: {
+          headers: ['Investment Component', 'Tier 1 Approx.', 'Tier 2 & Tier 3'],
+          rows: [
+            ['Administrative Fees (adjustable against inventory or interiors)', '₹5,90,000', 'To be confirmed'],
+            ['License & Other Legal', '₹11,80,000', 'To be confirmed'],
+            ['Security Money (separate, non-adjustable, refundable without interest per agreement)', '₹30,00,000', 'To be confirmed'],
+            ['Interior & Infrastructure', '₹30,00,000', 'To be confirmed'],
+            ['Startup Inventory', '₹6,50,00,000', 'To be confirmed'],
+            ['Computer, Internet, Printer, Staff Dress & Misc.', '₹8,00,000', 'To be confirmed'],
+            ['Sum of Listed Components', '₹7,35,70,000', 'To be confirmed'],
+            ['Document-Stated Approximate Total', '₹7.5 Crore', 'To be confirmed'],
+          ],
+        },
+        callout:
+          'All figures are approximate reference estimates from supplied documentation. Tier 2 and Tier 3 capital amounts require direct written confirmation from the company.',
+      },
+      {
+        heading: 'Showroom & Workshop Space Requirements',
+        provenance: 'Supplied Document Figures',
+        paragraphs: [
+          'Prospective properties should be free from government objections and ideally located in a main high-street market, shopping mall, or city centre with strong visibility and customer footfall.',
+        ],
+        table: {
+          headers: ['Space Parameter', 'Tier 1', 'Tier 2'],
+          rows: [
+            ['Frontage', '25–30 Sq. ft.', '25–30 Sq. ft.'],
+            ['Depth', '150 Sq. ft.', '70 Sq. ft.'],
+            ['Showroom Area', '4,000–4,500 Sq. ft.', '1,500–2,000 Sq. ft.'],
+            ['Total incl. Workshop (Printed)', '1,000–1,500 Sq. ft.', '500–700 Sq. ft.'],
+          ],
+        },
+        callout:
+          'Written Clarification Advisory: Because the printed "Total including Workshop" values in the supplied table are smaller than the "Showroom" area values, obtain written confirmation from Kalyan Jewellers before signing any commercial lease.',
+      },
+      {
+        heading: 'Kalyan Jewellers Franchise Requirements & 8 Documents Checklist',
+        provenance: 'Supplied Document Figures',
+        paragraphs: [
+          'Applicants may apply as an Individual, Firm, Proprietorship, Company, or legally competent entity. Individual applicants must be Indian residents aged at least 22 years, hold a minimum Graduate qualification, maintain a CIBIL score between 700 and 900, and have no criminal history.',
+        ],
+        bullets: [
+          '1. Identity Proof: Scanned copy of Aadhaar Card, Voter ID Card, or Driving Licence',
+          '2. PAN Card of the applicant or business entity',
+          '3. Proposed showroom land or commercial property documents',
+          '4. Last educational qualification certificate (minimum Graduate proof)',
+          '5. Applicant bank statement for a minimum of 3 months',
+          '6. Income Tax Return (ITR) filings for the last 2 years',
+          '7. One colour passport-size photograph',
+          '8. 360-degree walkthrough video of the proposed showroom site',
+        ],
+      },
+      {
+        heading: 'Kalyan Jewellers Franchise Application & Preliminary Enquiry Guidance',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'Use our Preliminary Franchise Application form or multilingual AI Enquiry Assistant (English, Hindi, and Hinglish) to organize your target tier, investment capacity, and showroom property readiness details. This portal collects zero application or registration fees and does not guarantee franchise approval or showroom allotment.',
         ],
       },
     ],
@@ -118,18 +186,19 @@ export const SEO_PAGES: SeoPageConfig[] = [
     breadcrumbLabel: 'Franchise Information Overview',
     primaryKeyword: 'Kalyan Jewellers Franchise Information',
     searchIntent: 'Informational',
-    title: 'Kalyan Jewellers Franchise Model & Brand Overview India',
+    title: 'Kalyan Jewellers Franchise & Dealership Overview India',
     description:
-      'Understand the Kalyan Jewellers franchise operating model, 10-year agreement term, non-southern expansion focus, and official fraud alert verification steps.',
+      'Understand the Kalyan Jewellers franchise and dealership model, 10-year agreement term, non-southern expansion focus, and verification steps.',
     keywords: [
       'Kalyan Jewellers franchise information',
+      'Kalyan Jewellers dealership',
       'jewellery franchise model India',
       'Kalyan Jewellers franchising',
     ],
     kicker: 'Model Architecture & Provenance · Guide 01',
-    h1: 'Kalyan Jewellers Franchise Model & Overview',
+    h1: 'Kalyan Jewellers Franchise & Dealership Overview',
     intro:
-      'A structured breakdown of how the Kalyan Jewellers franchise framework operates in India, separating supplied Terms & Conditions clauses from independent verification reminders.',
+      'A structured breakdown of how the Kalyan Jewellers franchise and dealership framework operates in India, separating supplied Terms & Conditions clauses from independent verification reminders.',
     lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'Article',
@@ -142,9 +211,18 @@ export const SEO_PAGES: SeoPageConfig[] = [
           'While the family business legacy dates back to 1908 and jewellery retail operations began in 1993, the company expanded to over 200 showrooms across India and GCC markets as of March 31, 2026.',
         ],
         bullets: [
-          'Strategic franchise focus targets non-southern markets and smaller cities.',
+          'Strategic franchise and dealership rollout targets non-southern markets and smaller cities.',
           'Showrooms are built and operated strictly to company design, merchandising, and billing standards.',
+          'Franchise agreements run for a 10-year tenure with Marketing Fund participation and exclusivity clauses.',
           'All official franchise evaluations and final approvals are handled directly by Kalyan Jewellers India Limited.',
+        ],
+      },
+      {
+        heading: 'How the Franchise Dealership Model Operates',
+        provenance: 'Supplied Document Figures',
+        paragraphs: [
+          'Prospective investors often search for a Kalyan Jewellers dealership or showroom franchise. Under the supplied framework, the franchisee develops the showroom property, funds startup inventory and interiors, and operates strictly in line with corporate guidelines.',
+          'Sub-franchising and operating competing jewellery brands are restricted under the agreement.',
         ],
       },
       {
@@ -178,9 +256,10 @@ export const SEO_PAGES: SeoPageConfig[] = [
     searchIntent: 'Commercial Investigation',
     title: 'Kalyan Jewellers Franchise Investment: Tier 1, Tier 2 & Tier 3',
     description:
-      'Detailed Tier 1 franchise investment breakdown (₹7,35,70,000 components vs ₹7.5 Crore stated), Tier 2/3 confirmation status, adjustable admin fees, and refundable security.',
+      'Tier 1 franchise investment breakdown (₹7,35,70,000 components vs ₹7.5 Cr stated), Tier 2/3 status, adjustable fees, and security deposit rules.',
     keywords: [
       'Kalyan Jewellers franchise investment',
+      'Kalyan Jewellers franchise cost',
       'jewellery franchise investment India',
       'Kalyan Jewellers Tier 1 Tier 2 cost',
     ],
@@ -214,6 +293,14 @@ export const SEO_PAGES: SeoPageConfig[] = [
         },
         callout:
           'Administrative Fees (₹5,90,000) are described as adjustable against inventory ordering or interior infrastructure development. Security Money (₹30,00,000) is separate, non-adjustable, and refundable without interest at term end or exit subject to written agreement conditions.',
+      },
+      {
+        heading: 'Key Capital Planning Notes for Applicants',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'Startup inventory (₹6,50,00,000) accounts for nearly 88% of the listed Tier 1 capital outlay, while combined showroom interiors, IT setup, legal fees, administrative fees, and security deposit make up the remaining ₹85,70,000.',
+          'Actual capital deployment depends on city tier, commercial real estate format, and final written terms issued by Kalyan Jewellers India Limited.',
+        ],
       },
     ],
     relatedLinks: [
@@ -266,6 +353,18 @@ export const SEO_PAGES: SeoPageConfig[] = [
         callout:
           'Operating expense heads listed in the supplied material are estimates only; actual rent and payroll depend heavily on city tier and local commercial lease rates.',
       },
+      {
+        heading: 'Separating Fixed Setup Outflows from Working Capital',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'When evaluating Kalyan Jewellers franchise cost for your city, prospective dealers should budget separately for one-time showroom setup/deposits, initial gold and diamond inventory allocation, and 6–12 months of working capital reserve covering payroll, security, utilities, and commercial rent.',
+        ],
+        bullets: [
+          'One-time / refundable / adjustable items: Administrative Fees (₹5,90,000), License & Legal (₹11,80,000), Security Money (₹30,00,000), Interiors (₹30,00,000), and IT/Staff setup (₹8,00,000) in Tier 1.',
+          'Inventory outlay: ₹6,50,00,000 Tier 1 startup stock estimate (Tier 2 and Tier 3 amounts remain To be confirmed).',
+          'Ongoing contractual obligations: 5% royalty assumption and Marketing Fund contribution governed by the signed Franchise Agreement.',
+        ],
+      },
     ],
     relatedLinks: [
       {
@@ -291,11 +390,12 @@ export const SEO_PAGES: SeoPageConfig[] = [
       'Check Kalyan Jewellers franchise eligibility rules: Indian residency, minimum age 22, Graduate qualification, 700–900 CIBIL score, and character standards.',
     keywords: [
       'Kalyan Jewellers franchise eligibility',
+      'Kalyan Jewellers franchise requirements',
+      'Kalyan Jewellers dealership eligibility',
       'jewellery franchise CIBIL score',
-      'franchise applicant qualification India',
     ],
     kicker: 'Applicant Qualification Rules · Guide 04',
-    h1: 'Franchise Applicant Eligibility Criteria in India',
+    h1: 'Kalyan Jewellers Franchise Requirements & Eligibility Criteria',
     intro:
       'Applicants may apply as individuals, firms, proprietorships, or companies, provided core residency, financial standing, education, and character benchmarks are satisfied.',
     lastVerified: LAST_VERIFIED_DATE,
@@ -321,6 +421,18 @@ export const SEO_PAGES: SeoPageConfig[] = [
         },
         callout:
           'Never treat meeting age, graduate degree, or CIBIL criteria as automatic approval.',
+      },
+      {
+        heading: 'Readiness Assessment Before Submitting a Franchise Enquiry',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'Before initiating a formal Kalyan Jewellers franchise application, ensure your entity structure, liquid capital readiness, and CIBIL profile match the baseline guidelines above.',
+        ],
+        bullets: [
+          'Confirm clear commercial property availability or ownership/lease pipeline in your target city.',
+          'Keep 2 years of ITR filings and at least 3 months of recent bank statements ready for financial verification.',
+          'Ensure all partners or directors in a firm/company meet integrity and clean-record expectations.',
+        ],
       },
     ],
     relatedLinks: [
@@ -486,6 +598,18 @@ export const SEO_PAGES: SeoPageConfig[] = [
         callout:
           'Illustrative assumptions only. Actual jewellery retail revenue, gold price margins, rent, and net profit vary significantly by location and are never guaranteed.',
       },
+      {
+        heading: 'Why Actual Showroom Returns Differ from Illustrative Benchmarks',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'The ₹13,10,000 (8.73%) monthly net profit illustration assumes steady ₹5,00,000 daily gross turnover and 76% cost of materials. In real retail operations, profitability depends heavily on local gold/diamond sales mix, commercial lease rent, showroom payroll, and Marketing Fund contributions.',
+        ],
+        bullets: [
+          'High-footfall main market or mall leases can significantly change fixed monthly rent.',
+          'Diamond and studded jewellery typically carries different margin dynamics than plain gold bullion/jewellery.',
+          'Never rely on illustrative examples as assured returns or bank loan guarantees.',
+        ],
+      },
     ],
     relatedLinks: [
       {
@@ -534,6 +658,14 @@ export const SEO_PAGES: SeoPageConfig[] = [
           'Consignment jewellery postings prohibited; sold items must be withdrawn within 48 hours',
           'Customer data confidentiality and company control of enquiry sourcing',
           '30-day amendment notice window; binding arbitration in Thrissur, Kerala',
+        ],
+      },
+      {
+        heading: 'Telephone Monitoring, Customer Data & Site Visit Preconditions',
+        provenance: 'Supplied Document Figures',
+        paragraphs: [
+          'Dedicated showroom phone lines and local numbers are approved case-by-case with vendor clearance, and customer calls may be recorded, monitored, and archived with appropriate caller notice.',
+          'Before the company schedules a physical showroom inspection, applicants must ensure Registration, No Objection Certificate (NOC), and applicable local licenses are in order.',
         ],
       },
     ],
@@ -588,6 +720,14 @@ export const SEO_PAGES: SeoPageConfig[] = [
           '7. Regional advertising and marketing support',
         ],
       },
+      {
+        heading: 'Pre-Launch Showroom Setup vs. Ongoing Store Enablement',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'Support is structured across two phases: initial architectural and interior compliance before opening day, followed by ongoing staff product knowledge, customer-service standards, and regional marketing coordination.',
+          'All training schedules, launch timelines, and Marketing Fund guidelines remain strictly subject to the executed 10-year Franchise Agreement.',
+        ],
+      },
     ],
     relatedLinks: [
       {
@@ -612,12 +752,13 @@ export const SEO_PAGES: SeoPageConfig[] = [
     description:
       'Step-by-step guide to preparing documents, checking eligibility, avoiding franchise scams, and verifying franchise procedures in India.',
     keywords: [
+      'Kalyan Jewellers franchise application',
       'apply Kalyan Jewellers franchise',
-      'Kalyan Jewellers franchise application steps',
+      'Kalyan Jewellers dealership application',
       'jewellery franchise application process',
     ],
     kicker: 'Step-by-Step Verification · Guide 10',
-    h1: 'How to Prepare & Submit Your Franchise Application Safely',
+    h1: 'Kalyan Jewellers Franchise Application Guide: Step-by-Step',
     intro:
       'Follow a disciplined checklist from readiness verification to final corporate submission while protecting yourself against unauthorized intermediaries.',
     lastVerified: LAST_VERIFIED_DATE,
@@ -636,6 +777,18 @@ export const SEO_PAGES: SeoPageConfig[] = [
           'Step 3: Compile all 8 scanned documents plus a 360-degree site video.',
           'Step 4: Confirm Registration, NOC, and License readiness for site visit scheduling.',
           'Step 5: Verify territory availability and submit directly through Kalyan Jewellers India Limited’s verified corporate channels.',
+        ],
+      },
+      {
+        heading: 'Common Franchise Application Mistakes to Avoid',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'Avoid signing long-term commercial leases or paying brokers before obtaining written confirmation from Kalyan Jewellers India Limited.',
+        ],
+        bullets: [
+          'Do not pay any registration fee or booking amount into personal bank accounts.',
+          'Do not skip checking the printed Showroom vs. Workshop square-footage clarification.',
+          'Ensure scanned ITRs (2 years) and bank statements (3+ months) are crisp and legible.',
         ],
       },
     ],
@@ -684,6 +837,14 @@ export const SEO_PAGES: SeoPageConfig[] = [
           'Property must be free from government objections or zoning restrictions.',
           'Preferred catchments include main high-street markets, established malls, and city centres.',
           'Territory availability is never publicly fixed and must be confirmed directly with the company.',
+        ],
+      },
+      {
+        heading: 'Preferred Commercial Catchment & Real Estate Readiness',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'High-visibility retail jewellery corridors with easy customer access, clear legal title, and compliance with municipal commercial zoning rules improve site evaluation readiness.',
+          'Applicants preparing a property proposal for Tier 1 or Tier 2 markets should capture a clear 360-degree walkthrough video showing street frontage, neighbouring retail brands, and internal layout depth.',
         ],
       },
     ],
@@ -785,18 +946,32 @@ export const SEO_PAGES: SeoPageConfig[] = [
     description:
       'Submit your preliminary jewellery franchise readiness enquiry with city, investment tier, and supporting document upload on Jewellery Franchise India.',
     keywords: [
+      'Kalyan Jewellers franchise enquiry',
       'Kalyan Jewellers franchise enquiry form',
-      'Kalyan Jewellers franchise contact India',
+      'Kalyan Jewellers dealership enquiry',
       'jewellery franchise contact India',
     ],
     kicker: 'Enquiry Submission & Readiness · Guide 13',
-    h1: 'Preliminary Franchise Enquiry & Verification Notice',
+    h1: 'Kalyan Jewellers Franchise Enquiry & Readiness Form',
     intro:
-      'Prepare and log your preliminary franchise readiness enquiry below on Jewellery Franchise India.',
+      'Prepare and log your preliminary Kalyan Jewellers franchise enquiry and commercial property readiness details below on Jewellery Franchise India.',
     lastVerified: LAST_VERIFIED_DATE,
     author: EDITORIAL_AUTHOR,
     pageType: 'ContactPage',
     sections: [
+      {
+        heading: 'What to Prepare for Your Preliminary Franchise Enquiry',
+        provenance: 'Independent Editorial Guide',
+        paragraphs: [
+          'Completing the Preliminary Franchise Application form assigns a unique Reference ID (format KJ-YYYY-XXXXXX) and lets you optionally upload scanned readiness documents into encrypted private storage.',
+        ],
+        bullets: [
+          'Applicant Contact & Market Details: Full Name, 10-digit Indian Mobile Number, Email Address, Preferred City, and State.',
+          'Capital Profile: Preferred Market Tier (Tier 1, Tier 2, or Tier 3) and approximate Investment Capacity.',
+          'Showroom Property Profile: Commercial property status (Owned, Leased, or Identifying), available showroom area in Sq. Ft., property location, and workshop availability.',
+          'Optional Supporting Files: Up to 10 PDF, JPEG, PNG, or MP4 files (10 MB max per file) from the 8-document readiness checklist.',
+        ],
+      },
       {
         heading: 'Independent Portal & Corporate Verification Notice',
         provenance: 'Supplied Document Figures',
@@ -1328,17 +1503,25 @@ export function findSeoPage(pathname: string): SeoPageConfig | undefined {
 export function buildStructuredDataJsonLd(page: SeoPageConfig, baseUrl: string): string {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const pageUrl = `${cleanBase}${page.path === '/' ? '/' : page.path}`;
+  const webPageType = page.pageType === 'FAQPage' ? 'WebPage' : page.pageType;
 
   const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'Organization',
+      '@id': `${cleanBase}/#organization`,
+      name: PORTAL_BRAND_NAME,
+      url: `${cleanBase}/`,
+    },
     {
       '@type': 'WebSite',
       '@id': `${cleanBase}/#website`,
       url: `${cleanBase}/`,
       name: PORTAL_BRAND_NAME,
       inLanguage: 'en-IN',
+      publisher: { '@id': `${cleanBase}/#organization` },
     },
     {
-      '@type': page.pageType,
+      '@type': webPageType,
       '@id': `${pageUrl}#webpage`,
       url: pageUrl,
       name: page.title,
@@ -1347,6 +1530,7 @@ export function buildStructuredDataJsonLd(page: SeoPageConfig, baseUrl: string):
       dateModified: page.lastVerified,
       author: {
         '@type': 'Organization',
+        '@id': `${cleanBase}/#organization`,
         name: page.author,
       },
     },
@@ -1355,6 +1539,7 @@ export function buildStructuredDataJsonLd(page: SeoPageConfig, baseUrl: string):
   if (page.path !== '/') {
     graph.push({
       '@type': 'BreadcrumbList',
+      '@id': `${pageUrl}#breadcrumb`,
       itemListElement: [
         {
           '@type': 'ListItem',
@@ -1375,6 +1560,9 @@ export function buildStructuredDataJsonLd(page: SeoPageConfig, baseUrl: string):
   if (page.faqs && page.faqs.length > 0) {
     graph.push({
       '@type': 'FAQPage',
+      '@id': `${pageUrl}#faq`,
+      url: pageUrl,
+      isPartOf: { '@id': `${pageUrl}#webpage` },
       mainEntity: page.faqs.map((faq) => ({
         '@type': 'Question',
         name: faq.question,

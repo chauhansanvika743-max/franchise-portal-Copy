@@ -19,6 +19,12 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const PRODUCTION_CANONICAL_ORIGIN = 'https://www.jewelleryfranchiseindia.com';
+const PRODUCTION_HOSTNAMES = new Set([
+  'www.jewelleryfranchiseindia.com',
+  'jewelleryfranchiseindia.com',
+]);
+
 const SYSTEM_INSTRUCTION = `KALYAN JEWELLERS FRANCHISE – AI CUSTOMER ENQUIRY ASSISTANT
 
 1. AI ROLE & IDENTITY
@@ -187,18 +193,48 @@ function escapeHtml(str: string): string {
 }
 
 function resolveBaseUrl(req: express.Request): string {
+  const rawForwardedHost = req.headers['x-forwarded-host'];
+  const forwardedHost = Array.isArray(rawForwardedHost)
+    ? rawForwardedHost[0]
+    : rawForwardedHost?.split(',')[0]?.trim();
+  const hostName = (forwardedHost || req.get('host') || '').split(':')[0].trim().toLowerCase();
+
+  if (
+    hostName &&
+    (PRODUCTION_HOSTNAMES.has(hostName) || hostName === 'franchise-portal-copy.vercel.app')
+  ) {
+    return PRODUCTION_CANONICAL_ORIGIN;
+  }
+
+  const rawProto = req.headers['x-forwarded-proto'];
+  const proto =
+    (Array.isArray(rawProto) ? rawProto[0] : rawProto?.split(',')[0]?.trim()) ||
+    req.protocol ||
+    'https';
+
+  if (hostName && !hostName.includes('localhost') && hostName !== '127.0.0.1') {
+    const fullHost = forwardedHost || req.get('host');
+    if (fullHost) {
+      return `${proto}://${fullHost}`.replace(/\/+$/, '');
+    }
+  }
+
   const configured = process.env.APP_URL;
-  if (configured && /^https?:\/\//i.test(configured) && !configured.includes('MY_APP_URL')) {
+  if (
+    configured &&
+    /^https?:\/\//i.test(configured) &&
+    !configured.includes('MY_APP_URL') &&
+    !configured.includes('franchise-portal-copy.vercel.app')
+  ) {
     return configured.replace(/\/+$/, '');
   }
-  const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
-  const host =
-    (req.headers['x-forwarded-host'] as string) ||
-    req.get('host') ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.VERCEL_URL ||
-    'localhost:3000';
-  return `${proto}://${host}`.replace(/\/+$/, '');
+
+  if (hostName === 'localhost' || hostName === '127.0.0.1') {
+    const fullHost = forwardedHost || req.get('host') || 'localhost:3000';
+    return `${proto}://${fullHost}`.replace(/\/+$/, '');
+  }
+
+  return PRODUCTION_CANONICAL_ORIGIN;
 }
 
 interface RateBucket {
@@ -517,6 +553,24 @@ export async function createApp(): Promise<express.Express> {
     next();
   });
 
+  // Redirect only the production *.vercel.app hostname to the canonical custom domain
+  // without redirecting Vercel preview deployment hostnames or creating redirect loops.
+  app.use((req, res, next) => {
+    const rawForwardedHost = req.headers['x-forwarded-host'];
+    const forwardedHost = Array.isArray(rawForwardedHost)
+      ? rawForwardedHost[0]
+      : rawForwardedHost?.split(',')[0]?.trim();
+    const incomingHost = (forwardedHost || req.get('host') || '').split(':')[0].trim().toLowerCase();
+
+    if (
+      incomingHost === 'franchise-portal-copy.vercel.app' &&
+      (req.method === 'GET' || req.method === 'HEAD')
+    ) {
+      return res.redirect(308, `${PRODUCTION_CANONICAL_ORIGIN}${req.originalUrl || '/'}`);
+    }
+    return next();
+  });
+
   // Explicit same-origin policy for mutating API routes (no wildcard CORS)
   app.use('/api', (req, res, next) => {
     if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
@@ -794,6 +848,9 @@ export async function createApp(): Promise<express.Express> {
           'Cache-Control',
           isAdminRoute ? 'private, no-store' : 'public, max-age=0, must-revalidate'
         );
+        if (isAdminRoute) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
         return res
           .status(isNotFound ? 404 : 200)
           .set({ 'Content-Type': 'text/html' })
@@ -841,6 +898,9 @@ export async function createApp(): Promise<express.Express> {
         'Cache-Control',
         isAdminRoute ? 'private, no-store' : 'public, max-age=0, must-revalidate'
       );
+      if (isAdminRoute) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
       return res
         .status(isNotFound ? 404 : 200)
         .set({ 'Content-Type': 'text/html' })

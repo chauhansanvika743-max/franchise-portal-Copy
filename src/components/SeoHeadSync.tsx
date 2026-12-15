@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   buildStructuredDataJsonLd,
+  PORTAL_DOMAIN,
   type SeoPageConfig,
 } from '../data/seoPages';
 
@@ -8,6 +9,18 @@ interface SeoHeadSyncProps {
   page: SeoPageConfig;
   isNotFound: boolean;
   isAdmin?: boolean;
+}
+
+function getCanonicalOrigin(): string {
+  const host = window.location.hostname.toLowerCase();
+  if (
+    host === 'www.jewelleryfranchiseindia.com' ||
+    host === 'jewelleryfranchiseindia.com' ||
+    host === 'franchise-portal-copy.vercel.app'
+  ) {
+    return PORTAL_DOMAIN.replace(/\/+$/, '');
+  }
+  return window.location.origin;
 }
 
 function upsertMeta(selector: string, attrName: 'name' | 'property', key: string, content: string) {
@@ -22,7 +35,7 @@ function upsertMeta(selector: string, attrName: 'name' | 'property', key: string
 
 export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAdmin = false }) => {
   useEffect(() => {
-    const origin = window.location.origin;
+    const origin = getCanonicalOrigin();
     const effectiveTitle = isAdmin
       ? 'Admin Enquiries Desk | Jewellery Franchise India'
       : page.title;

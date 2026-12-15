@@ -21,11 +21,20 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
 
 export const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
+const PRODUCTION_ALLOWED_ORIGINS = new Set([
+  'https://www.jewelleryfranchiseindia.com',
+  'https://jewelleryfranchiseindia.com',
+]);
+
 export function isOriginAllowed(origin: string | null): boolean {
   if (!origin) return true; // Same-origin / server-to-server without Origin header
   try {
     const parsed = new URL(origin);
+    const parsedOrigin = parsed.origin.toLowerCase();
     const host = parsed.hostname.toLowerCase();
+    if (PRODUCTION_ALLOWED_ORIGINS.has(parsedOrigin)) {
+      return true;
+    }
     const configuredAppUrl = Deno.env.get('APP_URL');
     if (
       configuredAppUrl &&
@@ -33,7 +42,7 @@ export function isOriginAllowed(origin: string | null): boolean {
       !configuredAppUrl.includes('MY_APP_URL')
     ) {
       const allowedUrl = new URL(configuredAppUrl);
-      if (parsed.origin.toLowerCase() === allowedUrl.origin.toLowerCase()) {
+      if (parsedOrigin === allowedUrl.origin.toLowerCase()) {
         return true;
       }
     }
