@@ -191,15 +191,37 @@ export default function App() {
     }
   }, [currentPath]);
 
-  const scrollToEnquiryForm = useCallback(() => {
+  const scrollTimerRef = React.useRef<number | null>(null);
+
+  const scrollToEnquiryForm = useCallback((attempt = 0) => {
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = null;
+    }
     const el = document.getElementById('enquiry-form');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       const input = document.getElementById('enquiry-name') as HTMLInputElement | null;
       if (input) {
-        setTimeout(() => input.focus({ preventScroll: true }), 350);
+        scrollTimerRef.current = window.setTimeout(() => {
+          input.focus({ preventScroll: true });
+        }, 350);
       }
+      return;
     }
+    if (attempt < 25) {
+      scrollTimerRef.current = window.setTimeout(() => {
+        scrollToEnquiryForm(attempt + 1);
+      }, 100);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
   }, []);
 
   const handleApplyNow = useCallback(
@@ -211,14 +233,8 @@ export default function App() {
       if (currentPath !== '/' && currentPath !== '/contact-enquiry') {
         window.history.pushState({}, '', '/');
         setCurrentPath('/');
-        setTimeout(() => {
-          scrollToEnquiryForm();
-        }, 200);
-        return;
       }
-      setTimeout(() => {
-        scrollToEnquiryForm();
-      }, 60);
+      scrollToEnquiryForm(0);
     },
     [currentPath, scrollToEnquiryForm]
   );

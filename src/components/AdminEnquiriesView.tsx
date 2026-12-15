@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   getEdgeFunctionUrl,
+  getSupabaseAnonHeaders,
   isSupabaseConfigured,
   supabase,
 } from '../lib/supabase';
@@ -331,19 +332,33 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
     setIsBusyExport(true);
     setActionError(null);
     setActionSuccess(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch(getEdgeFunctionUrl('admin-export'), {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          ...getSupabaseAnonHeaders(),
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (!res.ok) {
-        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(errBody.error || 'Admin operation failed.');
+        const errBody = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          message?: string;
+          code?: string;
+        };
+        if (res.status === 404 || errBody.code === 'NOT_FOUND') {
+          throw new Error(
+            'The Supabase admin-export Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404).'
+          );
+        }
+        throw new Error(
+          errBody.error || errBody.message || `Admin operation failed (HTTP ${res.status}).`
+        );
       }
 
       if (downloadFilename) {
@@ -363,9 +378,14 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
 
       return await res.json();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Admin request failed.');
+      if (err instanceof Error && err.name === 'AbortError') {
+        setActionError('The admin Edge Function request timed out. Please try again.');
+      } else {
+        setActionError(err instanceof Error ? err.message : 'Admin request failed.');
+      }
       return null;
     } finally {
+      window.clearTimeout(timeoutId);
       setIsBusyExport(false);
     }
   };
@@ -426,7 +446,8 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
             </li>
             <li>
               Run <code className="font-mono">supabase db push</code> to apply{' '}
-              <code className="font-mono">202612100001_initial_schema.sql</code>.
+              <code className="font-mono">202612100001_initial_schema.sql</code> and{' '}
+              <code className="font-mono">202612120001_add_applicant_property_fields.sql</code>.
             </li>
             <li>
               Set <code className="font-mono">GEMINI_API_KEY</code> and deploy Edge Functions via{' '}

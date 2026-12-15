@@ -121,7 +121,16 @@ function renderInlineBold(text: string): React.ReactNode {
 function renderFormattedLines(text: string): React.ReactNode {
   const blocks = text.split(/\n{2,}/);
   return blocks.map((block, bIdx) => {
+    const trimmedBlock = block.trim();
     const lines = block.split('\n');
+    if (/^#{1,4}\s+/.test(trimmedBlock) && lines.length === 1) {
+      const headingText = trimmedBlock.replace(/^#{1,4}\s+/, '');
+      return (
+        <p key={bIdx} className="mt-3 text-sm font-semibold text-[#14110F] first:mt-0">
+          {renderInlineBold(headingText)}
+        </p>
+      );
+    }
     const isList = lines.every((l) => /^(\d+\.|-|\*)\s+/.test(l.trim()));
     if (isList) {
       return (
