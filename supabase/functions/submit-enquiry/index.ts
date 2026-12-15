@@ -53,7 +53,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = (await req.json()) as Record<string, unknown>;
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse(req, { error: 'Invalid enquiry payload format.' }, 400);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return jsonResponse(req, { error: 'Malformed JSON request body.' }, 400);
+    }
 
     // Silent spam rejection if hidden honeypot field is filled
     if (typeof body?.companyWebsite === 'string' && body.companyWebsite.trim().length > 0) {
@@ -77,8 +86,11 @@ Deno.serve(async (req: Request) => {
     const availableShowroomAreaSqFt = normalizeText(body?.availableShowroomAreaSqFt, 80);
     const propertyLocation = normalizeText(body?.propertyLocation, 180);
     const workshopAvailability = normalizeText(body?.workshopAvailability, 120);
+    const additionalNotes = normalizeText(body?.additionalNotes, 300);
     const rawShowroomDetails = normalizeText(body?.showroomDetails, 600);
     const acknowledgedTerms = body?.acknowledgedTerms === true;
+    const acknowledgedPrivacy =
+      body?.acknowledgedPrivacy === undefined ? acknowledgedTerms : body.acknowledgedPrivacy === true;
     const rawKey = normalizeText(body?.submissionKey, 80);
     const clientSubmissionKey = /^[a-zA-Z0-9_-]{8,80}$/.test(rawKey) ? rawKey : '';
 
@@ -120,15 +132,36 @@ Deno.serve(async (req: Request) => {
     if (workshopAvailability.length < 2) {
       fieldErrors.workshopAvailability = 'Please indicate workshop availability status.';
     }
-    if (!acknowledgedTerms) {
+    if (!acknowledgedTerms || !acknowledgedPrivacy) {
       fieldErrors.acknowledgedTerms =
-        'Please confirm that you understand this enquiry is for preliminary review only.';
+        'Please confirm the Privacy Policy and Terms & Conditions consent.';
     }
 
-    const composedShowroomDetails = (
-      rawShowroomDetails ||
-      `Tier: ${preferredTier} | Capacity: ${investmentCapacity} | Property: ${availableCommercialProperty} | Area: ${availableShowroomAreaSqFt} | Location: ${propertyLocation} | Workshop: ${workshopAvailability}`
-    ).slice(0, 600);
+    const buildCompactShowroomDetails = (): string => {
+      const baseParts = [
+        `Tier: ${preferredTier}`,
+        `Capacity: ${investmentCapacity.slice(0, 70)}`,
+        `Property: ${availableCommercialProperty.slice(0, 70)}`,
+        `Area: ${availableShowroomAreaSqFt.slice(0, 50)}`,
+        `Location: ${propertyLocation.slice(0, 100)}`,
+        `Workshop: ${workshopAvailability.slice(0, 60)}`,
+      ];
+      if (additionalNotes) {
+        const notesSegment = `Notes: ${additionalNotes}`;
+        const joinedBase = baseParts.join(' | ');
+        if (joinedBase.length + 3 + notesSegment.length <= 600) {
+          return `${joinedBase} | ${notesSegment}`;
+        }
+        const remaining = Math.max(80, 600 - notesSegment.length - 3);
+        return `${joinedBase.slice(0, remaining)} | ${notesSegment}`.slice(0, 600);
+      }
+      return baseParts.join(' | ').slice(0, 600);
+    };
+
+    const composedShowroomDetails =
+      additionalNotes && rawShowroomDetails && !rawShowroomDetails.includes('Notes:')
+        ? buildCompactShowroomDetails()
+        : (rawShowroomDetails || buildCompactShowroomDetails()).slice(0, 600);
 
     if (composedShowroomDetails.length < 15) {
       fieldErrors.showroomDetails =
@@ -151,11 +184,20 @@ Deno.serve(async (req: Request) => {
       (await sha256Hex(`${email}|${mobile}|${city.toLowerCase()}`)).slice(0, 24);
 
     // Check existing record by submission_key or mobile + email + city
-    const { data: existingByKey } = await adminClient
+    const { data: existingByKey, error: existingKeyErr } = await adminClient
       .from('franchise_enquiries')
       .select('reference_id')
       .eq('submission_key', dedupeKey)
       .maybeSingle();
+
+    if (existingKeyErr) {
+      console.error('Supabase duplicate key check error:', existingKeyErr);
+      return jsonResponse(
+        req,
+        { error: 'Database error while verifying enquiry uniqueness. Please try again.' },
+        503
+      );
+    }
 
     if (existingByKey) {
       return jsonResponse(
@@ -169,13 +211,22 @@ Deno.serve(async (req: Request) => {
     }
 
     const escapedCityPattern = city.replace(/[\\%_]/g, '\\$&');
-    const { data: existingByIdentity } = await adminClient
+    const { data: existingByIdentity, error: existingIdentityErr } = await adminClient
       .from('franchise_enquiries')
       .select('reference_id')
       .eq('mobile', mobile)
       .eq('email', email)
       .ilike('city', escapedCityPattern)
       .maybeSingle();
+
+    if (existingIdentityErr) {
+      console.error('Supabase duplicate identity check error:', existingIdentityErr);
+      return jsonResponse(
+        req,
+        { error: 'Database error while checking existing enquiries. Please try again.' },
+        503
+      );
+    }
 
     if (existingByIdentity) {
       return jsonResponse(
@@ -259,7 +310,7 @@ Deno.serve(async (req: Request) => {
       console.error('Supabase insert enquiry error:', insertError);
       return jsonResponse(
         req,
-        { error: 'Unable to save enquiry right now. Please try again later.' },
+        { error: 'Unable to save enquiry in the database right now. Please try again later.' },
         500
       );
     }
@@ -288,6 +339,7 @@ Deno.serve(async (req: Request) => {
           availableShowroomAreaSqFt,
           propertyLocation,
           workshopAvailability,
+          ...(additionalNotes ? { additionalNotes } : {}),
         },
         message:
           'Your preliminary franchise enquiry has been recorded permanently in Supabase for readiness review. Please note this does not constitute an official Kalyan Jewellers application or showroom allotment.',

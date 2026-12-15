@@ -57,7 +57,8 @@ export function isOriginAllowed(origin: string | null): boolean {
       return true;
     }
     if (
-      host.endsWith('.vercel.app') ||
+      host === 'franchise-portal-copy.vercel.app' ||
+      (host.startsWith('franchise-portal-copy-') && host.endsWith('.vercel.app')) ||
       host.endsWith('.run.app') ||
       host.endsWith('.web.app') ||
       host.endsWith('.aistudio.google.com')

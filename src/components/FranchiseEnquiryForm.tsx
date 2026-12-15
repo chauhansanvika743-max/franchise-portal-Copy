@@ -62,6 +62,7 @@ interface SubmittedReceipt {
     availableShowroomAreaSqFt?: string;
     propertyLocation?: string;
     workshopAvailability?: string;
+    additionalNotes?: string;
   };
   message: string;
 }
@@ -139,18 +140,25 @@ function generateSubmissionKey(): string {
 }
 
 function buildComposedShowroomDetails(values: FranchiseEnquiryFormValues): string {
-  const parts = [
+  const baseParts = [
     `Tier: ${values.preferredTier}`,
-    `Capacity: ${values.investmentCapacity.trim()}`,
-    `Property: ${values.availableCommercialProperty.trim()}`,
-    `Area: ${values.availableShowroomAreaSqFt.trim()}`,
-    `Location: ${values.propertyLocation.trim()}`,
-    `Workshop: ${values.workshopAvailability.trim()}`,
+    `Capacity: ${values.investmentCapacity.trim().slice(0, 70)}`,
+    `Property: ${values.availableCommercialProperty.trim().slice(0, 70)}`,
+    `Area: ${values.availableShowroomAreaSqFt.trim().slice(0, 50)}`,
+    `Location: ${values.propertyLocation.trim().slice(0, 100)}`,
+    `Workshop: ${values.workshopAvailability.trim().slice(0, 60)}`,
   ];
-  if (values.additionalNotes.trim()) {
-    parts.push(`Notes: ${values.additionalNotes.trim()}`);
+  const notes = values.additionalNotes.trim();
+  if (notes) {
+    const notesSegment = `Notes: ${notes}`;
+    const joinedBase = baseParts.join(' | ');
+    if (joinedBase.length + 3 + notesSegment.length <= 600) {
+      return `${joinedBase} | ${notesSegment}`;
+    }
+    const remaining = Math.max(80, 600 - notesSegment.length - 3);
+    return `${joinedBase.slice(0, remaining)} | ${notesSegment}`.slice(0, 600);
   }
-  return parts.join(' | ').slice(0, 600);
+  return baseParts.join(' | ').slice(0, 600);
 }
 
 function validateForm(values: FranchiseEnquiryFormValues): Record<string, string> {
@@ -316,10 +324,13 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
 
 const REQUEST_TIMEOUT_MS = 25000;
 
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit
-): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+interface ClassifiedFetchResult {
+  ok: boolean;
+  status: number;
+  data: Record<string, unknown>;
+}
+
+async function fetchWithTimeout(url: string, options: RequestInit): Promise<ClassifiedFetchResult> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -349,25 +360,104 @@ async function fetchWithTimeout(
   }
 }
 
-function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
+async function isSameOriginReachable(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 3500);
+  try {
+    const res = await fetch('/api/health', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function classifyHttpFailure(
+  status: number,
+  typed: { error?: string; message?: string; code?: string; referenceId?: string },
+  flow: 'enquiry' | 'upload'
+): string {
+  const serverMsg = (typed.error || typed.message || '').trim();
+  const fnName = flow === 'enquiry' ? 'submit-enquiry' : 'create-upload-url';
+
+  if (status === 400) {
+    return (
+      serverMsg ||
+      'Validation error: Please check and correct the highlighted fields and try again.'
+    );
+  }
+  if (status === 401) {
+    return (
+      serverMsg ||
+      'Authorization error: Supabase rejected the request credentials (HTTP 401). Please verify project configuration.'
+    );
+  }
+  if (status === 403) {
+    return (
+      serverMsg ||
+      `CORS / Origin error: Supabase ${fnName} rejected requests from this website origin (HTTP 403).`
+    );
+  }
+  if (status === 404 || typed.code === 'NOT_FOUND') {
+    return `Service unavailable: The Supabase ${fnName} Edge Function was not found on project fhhgbpgfjkkenxtbfaxh (HTTP 404).`;
+  }
+  if (status === 409) {
+    return (
+      serverMsg ||
+      `Duplicate submission: An enquiry with these details is already recorded${
+        typed.referenceId ? ` under reference ${typed.referenceId}` : ''
+      }.`
+    );
+  }
+  if (status === 429) {
+    return (
+      serverMsg ||
+      'Rate limit reached: Too many attempts from your connection. Please wait a few minutes before retrying.'
+    );
+  }
+  if (status >= 500) {
+    return (
+      serverMsg ||
+      `Database / server error while processing your request (HTTP ${status}). Your entered details have been preserved—please retry shortly.`
+    );
+  }
+  return serverMsg || `Request failed (HTTP ${status}). Please check your entries and try again.`;
+}
+
+async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'): Promise<string> {
   if (err instanceof Error) {
     if (err.name === 'AbortError') {
       return flow === 'enquiry'
-        ? 'The enquiry submission request timed out. Please check your internet connection and try again.'
-        : 'The document upload authorization timed out. Please check your connection and try uploading again.';
+        ? 'Network timeout: The enquiry submission took too long to respond. Your form entries are preserved—please retry.'
+        : 'Network timeout: Document upload authorization timed out. Your enquiry reference is saved—you can retry uploading.';
     }
 
     const msg = err.message.trim();
-    const isNetworkOrCorsError =
+    const isTransportFailure =
       /failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(msg);
 
-    if (isNetworkOrCorsError) {
+    if (isTransportFailure) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        return 'You appear to be offline. Please reconnect to the internet and try again.';
+        return 'Network error: Your device appears to be offline. Reconnect to the internet and submit again.';
       }
+      const originUp = await isSameOriginReachable();
+      if (!originUp) {
+        return 'Network error: Unable to establish an internet connection to submit your form. Please check your connection and retry.';
+      }
+      const fnName = flow === 'enquiry' ? 'submit-enquiry' : 'create-upload-url';
+      const currentOrigin =
+        typeof window !== 'undefined' ? window.location.origin : 'this domain';
       return flow === 'enquiry'
-        ? 'Unable to connect to the Supabase enquiry service (submit-enquiry may not be deployed yet on this Supabase project, or the browser blocked a CORS/network request). Please retry shortly.'
-        : 'Unable to connect to the Supabase document upload service (create-upload-url may not be deployed yet or the network connection was interrupted). Your enquiry reference is saved—you can retry uploading shortly.';
+        ? `CORS or Supabase Edge Function block: Your internet connection is active, but the browser could not complete the cross-origin request to Supabase (${fnName}) from ${currentOrigin}. Please ensure ${fnName} is deployed with ${currentOrigin} allowed in CORS.`
+        : `CORS or Supabase Edge Function block: Your internet connection is active, but the browser blocked the cross-origin request to ${fnName} from ${currentOrigin}. Your enquiry reference is saved—you can retry once CORS is active.`;
     }
 
     if (msg) {
@@ -376,7 +466,7 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
   }
 
   return flow === 'enquiry'
-    ? 'Unable to submit your enquiry right now. Please try again.'
+    ? 'Unable to submit your enquiry right now. Your entered data is preserved—please try again.'
     : 'Document upload failed. Please try again.';
 }
 
@@ -387,13 +477,13 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
     const errors = validateForm(values);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setServerError('Please review and complete the highlighted required fields.');
+      setServerError('Validation error: Please review and complete the highlighted required fields.');
       return;
     }
 
     if (!isSupabaseConfigured) {
       setServerError(
-        'Supabase project credentials (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) are not configured in this environment yet. Preliminary enquiries cannot be recorded until configured.'
+        'Configuration error: Supabase project credentials (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY) are not configured in this environment yet.'
       );
       return;
     }
@@ -424,8 +514,10 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
             availableShowroomAreaSqFt: values.availableShowroomAreaSqFt,
             propertyLocation: values.propertyLocation,
             workshopAvailability: values.workshopAvailability,
+            additionalNotes: values.additionalNotes.trim(),
             showroomDetails,
             acknowledgedTerms: values.acknowledgedTerms,
+            acknowledgedPrivacy: values.acknowledgedTerms,
             submissionKey,
             companyWebsite: honeypot,
           }),
@@ -448,20 +540,15 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
         if (typed.fieldErrors) {
           setFieldErrors(typed.fieldErrors);
         }
-        if (status === 404 || typed.code === 'NOT_FOUND') {
-          throw new Error(
-            'The Supabase submit-enquiry Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404). Please deploy the Edge Function and apply pending migrations before submitting.'
-          );
-        }
-        throw new Error(
-          typed.error ||
-            typed.message ||
-            `Could not record your enquiry (HTTP ${status}). Please check your entries and try again.`
-        );
+        setServerError(classifyHttpFailure(status, typed, 'enquiry'));
+        return;
       }
 
       if (!typed.referenceId || !typed.summary) {
-        throw new Error('Unexpected response from server while recording enquiry.');
+        setServerError(
+          'Unexpected server response while recording your enquiry. Your form entries are preserved—please verify or retry.'
+        );
+        return;
       }
 
       const confirmed: SubmittedReceipt = {
@@ -480,6 +567,8 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
           propertyLocation: typed.summary.propertyLocation || values.propertyLocation.trim(),
           workshopAvailability:
             typed.summary.workshopAvailability || values.workshopAvailability,
+          additionalNotes:
+            typed.summary.additionalNotes || values.additionalNotes.trim() || undefined,
         },
         message:
           typed.message ||
@@ -518,7 +607,7 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
         referenceId: confirmed.referenceId,
       });
     } catch (err: unknown) {
-      setServerError(toFriendlyEdgeError(err, 'enquiry'));
+      setServerError(await classifyTransportError(err, 'enquiry'));
     } finally {
       setIsSubmitting(false);
     }
@@ -567,14 +656,8 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
       };
 
       if (!ok || !signData.path || !signData.token || !signData.documentId) {
-        if (status === 404 || signData.code === 'NOT_FOUND') {
-          throw new Error(
-            'The Supabase create-upload-url Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404).'
-          );
-        }
-        throw new Error(
-          signData.error || signData.message || 'Unable to authorize document upload.'
-        );
+        setUploadError(classifyHttpFailure(status, signData, 'upload'));
+        return;
       }
 
       const { error: uploadErr } = await supabase.storage
@@ -584,7 +667,8 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
         });
 
       if (uploadErr) {
-        throw new Error(uploadErr.message || 'Storage upload failed.');
+        setUploadError(uploadErr.message || 'Storage upload failed. Please try again.');
+        return;
       }
 
       setUploadedDocs((prev) => [
@@ -596,7 +680,7 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
         },
       ]);
     } catch (err: unknown) {
-      setUploadError(toFriendlyEdgeError(err, 'upload'));
+      setUploadError(await classifyTransportError(err, 'upload'));
     } finally {
       setUploadingDoc(false);
       if (fileInputRef.current) {
@@ -836,6 +920,14 @@ function toFriendlyEdgeError(err: unknown, flow: 'enquiry' | 'upload'): string {
                           {receipt.summary.availableShowroomAreaSqFt} ·{' '}
                           {receipt.summary.propertyLocation} · Workshop:{' '}
                           {receipt.summary.workshopAvailability}
+                        </dd>
+                      </div>
+                    )}
+                    {receipt.summary.additionalNotes && (
+                      <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5 sm:col-span-2">
+                        <dt className="text-xs text-[#6E655E]">Additional Property / Frontage Notes</dt>
+                        <dd className="mt-1 text-xs font-medium text-[#14110F] leading-relaxed">
+                          {receipt.summary.additionalNotes}
                         </dd>
                       </div>
                     )}
