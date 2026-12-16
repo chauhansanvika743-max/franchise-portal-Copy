@@ -235,10 +235,10 @@ export const EnquiryAssistant: React.FC<EnquiryAssistantProps> = ({
 
           if (edgeRes.status >= 200 && edgeRes.status < 300 && edgeRes.reply) {
             result = edgeRes;
-          } else if (edgeRes.status === 400) {
+          } else if (edgeRes.status === 400 || edgeRes.status === 429) {
             result = edgeRes;
           } else {
-            // Edge Function returned 404 (not deployed) or 5xx; fall back to /api/chat
+            // Edge Function returned 403/404 (not deployed or CORS) or 5xx; fall back to /api/chat
             edgeError = new Error(
               edgeRes.error || `Edge assistant unavailable (status ${edgeRes.status}).`
             );
@@ -266,6 +266,21 @@ export const EnquiryAssistant: React.FC<EnquiryAssistantProps> = ({
               'The assistant timed out while preparing a response. Please tap Retry.'
             );
           }
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            throw new Error(
+              'You appear to be offline. Please reconnect to the internet and tap Retry.'
+            );
+          }
+          const rawFallbackMsg = fallbackErr instanceof Error ? fallbackErr.message : '';
+          if (
+            /failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(
+              rawFallbackMsg
+            )
+          ) {
+            throw new Error(
+              'Network error: Unable to reach the enquiry assistant service right now. Please check your connection and tap Retry.'
+            );
+          }
           throw fallbackErr;
         }
       }
@@ -283,10 +298,13 @@ export const EnquiryAssistant: React.FC<EnquiryAssistantProps> = ({
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err: unknown) {
+      const rawMsg = err instanceof Error ? err.message.trim() : '';
       const msg =
-        err instanceof Error
-          ? err.message
-          : 'Network error while contacting the assistant. Please try again.';
+        /failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(
+          rawMsg
+        )
+          ? 'Network error: Unable to contact the assistant. Please verify your internet connection and tap Retry.'
+          : rawMsg || 'Network error while contacting the assistant. Please try again.';
       setErrorMsg(msg);
     } finally {
       setIsLoading(false);

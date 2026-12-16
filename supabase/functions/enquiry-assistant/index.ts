@@ -233,11 +233,20 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = (await req.json()) as {
+    let body: {
       messages?: ChatMessageInput[];
       applicantProfile?: ApplicantContext;
       preferredLanguage?: 'English' | 'Hindi' | 'Hinglish';
     };
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse(req, { error: 'Invalid assistant request payload.' }, 400);
+      }
+      body = parsed as typeof body;
+    } catch {
+      return jsonResponse(req, { error: 'Malformed JSON request body.' }, 400);
+    }
 
     const messages = Array.isArray(body?.messages) ? body.messages : [];
     const sanitizedMessages = messages

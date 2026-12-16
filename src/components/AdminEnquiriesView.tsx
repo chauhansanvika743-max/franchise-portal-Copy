@@ -66,6 +66,43 @@ const STATUS_BADGE: Record<AdminEnquiryRow['status'], string> = {
   archived: 'border-[#C7BDAF] bg-[#F1ECE2] text-[#575049]',
 };
 
+function formatSupabaseClientError(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object' && 'message' in err && typeof err.message === 'string') {
+    const msg = err.message.trim();
+    if (/failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(msg)) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return 'Network error: Your device appears to be offline. Please reconnect and try again.';
+      }
+      return 'Connection error: Unable to reach Supabase (CORS, network interruption, or browser block). Please verify connectivity and retry.';
+    }
+    if (msg) return msg;
+  }
+  return fallback;
+}
+
+async function classifyAdminEdgeTransportError(err: unknown): Promise<string> {
+  if (err instanceof Error && err.name === 'AbortError') {
+    return 'The admin Edge Function request timed out. Please try again.';
+  }
+  const msg = err instanceof Error ? err.message.trim() : '';
+  if (/failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(msg)) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return 'Network error: You appear to be offline. Reconnect to the internet and retry.';
+    }
+    try {
+      const healthRes = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+      if (healthRes.ok) {
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'this domain';
+        return `CORS or Edge Function error: Your internet connection is active, but admin-export on Supabase (fhhgbpgfjkkenxtbfaxh) rejected or could not complete the cross-origin request from ${origin}.`;
+      }
+    } catch {
+      // Fall through to network error
+    }
+    return 'Network error: Unable to connect to the Supabase admin service. Check your internet connection and retry.';
+  }
+  return msg || 'Admin request failed.';
+}
+
 export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNavigate }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -125,7 +162,7 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       setDocumentsByEnquiry(grouped);
     } catch (err: unknown) {
       setActionError(
-        err instanceof Error ? err.message : 'Unable to load enquiries from Supabase.'
+        formatSupabaseClientError(err, 'Unable to load enquiries from Supabase.')
       );
     } finally {
       setIsLoadingRows(false);
@@ -152,8 +189,14 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession ?? null);
-      setIsVerifiedAdmin(false);
+      setSession((prev) => {
+        const prevUid = prev?.user?.id ?? null;
+        const nextUid = nextSession?.user?.id ?? null;
+        if (prevUid !== nextUid) {
+          setIsVerifiedAdmin(false);
+        }
+        return nextSession ?? null;
+      });
     });
 
     return () => {
@@ -162,7 +205,7 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
     };
   }, []);
 
-  // Verify admin_users allowlist membership whenever session changes
+  // Verify admin_users allowlist membership whenever session user changes
   useEffect(() => {
     if (!supabase || !session?.user?.id) {
       setIsVerifiedAdmin(false);
@@ -176,7 +219,15 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
-        if (error || !data) {
+        if (error) {
+          setIsVerifiedAdmin(false);
+          setAuthError(
+            formatSupabaseClientError(
+              error,
+              'Unable to verify admin_users authorization right now.'
+            )
+          );
+        } else if (!data || data.role !== 'admin') {
           setIsVerifiedAdmin(false);
           setAuthError('Your Supabase account is not allowlisted in public.admin_users.');
         } else {
@@ -265,7 +316,7 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       if (error) throw error;
       setPasswordInput('');
     } catch (err: unknown) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setAuthError(formatSupabaseClientError(err, 'Unable to sign in.'));
     } finally {
       setIsSigningIn(false);
     }
@@ -296,7 +347,7 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       setActionSuccess(`Updated ${selectedEnquiry.reference_id}.`);
       await loadEnquiriesAndDocuments();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Failed to update enquiry.');
+      setActionError(formatSupabaseClientError(err, 'Failed to update enquiry.'));
     } finally {
       setIsSavingUpdate(false);
     }
@@ -319,7 +370,7 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       link.click();
     } catch (err: unknown) {
       setActionError(
-        err instanceof Error ? err.message : 'Unable to generate temporary document link.'
+        formatSupabaseClientError(err, 'Unable to generate temporary document link.')
       );
     }
   };
@@ -352,13 +403,27 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
           code?: string;
         };
         if (res.status === 404 || errBody.code === 'NOT_FOUND') {
-          throw new Error(
+          setActionError(
             'The Supabase admin-export Edge Function is not deployed on project fhhgbpgfjkkenxtbfaxh yet (HTTP 404).'
           );
+          return null;
         }
-        throw new Error(
+        if (res.status === 401) {
+          setActionError(
+            errBody.error || 'Your admin session expired or credentials were rejected (HTTP 401). Please sign in again.'
+          );
+          return null;
+        }
+        if (res.status === 403) {
+          setActionError(
+            errBody.error || 'Access or CORS origin denied by admin-export (HTTP 403).'
+          );
+          return null;
+        }
+        setActionError(
           errBody.error || errBody.message || `Admin operation failed (HTTP ${res.status}).`
         );
+        return null;
       }
 
       if (downloadFilename) {
@@ -378,11 +443,7 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
 
       return await res.json();
     } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        setActionError('The admin Edge Function request timed out. Please try again.');
-      } else {
-        setActionError(err instanceof Error ? err.message : 'Admin request failed.');
-      }
+      setActionError(await classifyAdminEdgeTransportError(err));
       return null;
     } finally {
       window.clearTimeout(timeoutId);

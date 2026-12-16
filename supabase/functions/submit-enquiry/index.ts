@@ -295,6 +295,7 @@ Deno.serve(async (req: Request) => {
           .select('reference_id')
           .eq('mobile', mobile)
           .eq('email', email)
+          .ilike('city', escapedCityPattern)
           .maybeSingle();
         return jsonResponse(
           req,

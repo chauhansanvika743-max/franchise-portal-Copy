@@ -38,15 +38,24 @@ Deno.serve(async (req: Request) => {
       .eq('user_id', userData.user.id)
       .maybeSingle();
 
-    if (!adminRecord) {
+    if (!adminRecord || adminRecord.role !== 'admin') {
       return jsonResponse(req, { error: 'Forbidden: Portal admin privileges required.' }, 403);
     }
 
-    const body = (await req.json()) as {
+    let body: {
       action?: 'export' | 'purge_expired' | 'delete_enquiry';
       format?: 'json' | 'csv';
       enquiryId?: string;
     };
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse(req, { error: 'Invalid admin action payload.' }, 400);
+      }
+      body = parsed as typeof body;
+    } catch {
+      return jsonResponse(req, { error: 'Malformed JSON request body.' }, 400);
+    }
 
     const action = body?.action || 'export';
 

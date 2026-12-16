@@ -37,17 +37,31 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = (await req.json()) as {
+    let body: {
       uploadToken?: string;
       documentType?: string;
       filename?: string;
       mimeType?: string;
       sizeBytes?: number;
     };
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse(req, { error: 'Invalid upload authorization payload.' }, 400);
+      }
+      body = parsed as typeof body;
+    } catch {
+      return jsonResponse(req, { error: 'Malformed JSON request body.' }, 400);
+    }
 
     const uploadToken = typeof body?.uploadToken === 'string' ? body.uploadToken.trim() : '';
     const tokenPayload = await verifyUploadToken(uploadToken);
-    if (!tokenPayload) {
+    if (
+      !tokenPayload ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        tokenPayload.enquiryId
+      )
+    ) {
       return jsonResponse(
         req,
         {
