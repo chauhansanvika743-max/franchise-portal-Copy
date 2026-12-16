@@ -5,10 +5,13 @@ import {
   type SeoPageConfig,
 } from '../data/seoPages';
 
+export type PrivatePortalMode = 'admin' | 'customer_login' | 'customer_dashboard' | null;
+
 interface SeoHeadSyncProps {
   page: SeoPageConfig;
   isNotFound: boolean;
   isAdmin?: boolean;
+  portalMode?: PrivatePortalMode;
 }
 
 function getCanonicalOrigin(): string {
@@ -33,16 +36,46 @@ function upsertMeta(selector: string, attrName: 'name' | 'property', key: string
   el.setAttribute('content', content);
 }
 
-export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAdmin = false }) => {
+export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({
+  page,
+  isNotFound,
+  isAdmin = false,
+  portalMode = null,
+}) => {
+  const effectivePortalMode: PrivatePortalMode = portalMode ?? (isAdmin ? 'admin' : null);
+
   useEffect(() => {
     const origin = getCanonicalOrigin();
-    const effectiveTitle = isAdmin
-      ? 'Admin Enquiries Desk | Jewellery Franchise India'
-      : page.title;
-    const effectiveDesc = isAdmin
-      ? 'Protected Supabase Admin Enquiry Management Portal.'
-      : page.description;
-    const canonicalUrl = `${origin}${page.path === '/' ? '/' : page.path}`;
+    const isPrivatePortal = effectivePortalMode !== null;
+
+    const effectiveTitle =
+      effectivePortalMode === 'admin'
+        ? 'Admin Enquiries Desk | Jewellery Franchise India'
+        : effectivePortalMode === 'customer_login'
+          ? 'Customer Document Portal | Jewellery Franchise India'
+          : effectivePortalMode === 'customer_dashboard'
+            ? 'Customer Document Dashboard | Jewellery Franchise India'
+            : page.title;
+
+    const effectiveDesc =
+      effectivePortalMode === 'admin'
+        ? 'Protected Supabase Admin Enquiry Management Portal.'
+        : effectivePortalMode === 'customer_login' || effectivePortalMode === 'customer_dashboard'
+          ? 'Applicant supporting document upload and verification status portal.'
+          : page.description;
+
+    const canonicalPath =
+      effectivePortalMode === 'admin'
+        ? '/admin-enquiries'
+        : effectivePortalMode === 'customer_login'
+          ? '/customer-login'
+          : effectivePortalMode === 'customer_dashboard'
+            ? '/customer-dashboard'
+            : page.path === '/'
+              ? '/'
+              : page.path;
+
+    const canonicalUrl = `${origin}${canonicalPath}`;
 
     document.title = effectiveTitle;
     upsertMeta('meta[name="description"]', 'name', 'description', effectiveDesc);
@@ -50,7 +83,7 @@ export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAd
       'meta[name="robots"]',
       'name',
       'robots',
-      isAdmin ? 'noindex, nofollow' : isNotFound ? 'noindex, follow' : 'index, follow'
+      isPrivatePortal ? 'noindex, nofollow' : isNotFound ? 'noindex, follow' : 'index, follow'
     );
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', effectiveTitle);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', effectiveDesc);
@@ -65,7 +98,7 @@ export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAd
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', effectiveDesc);
 
     const existingCanonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-    if (isAdmin || isNotFound) {
+    if (isPrivatePortal || isNotFound) {
       existingCanonical?.remove();
     } else {
       const canonical = existingCanonical || document.createElement('link');
@@ -77,7 +110,7 @@ export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAd
     }
 
     const existingJsonLd = document.head.querySelector('script[type="application/ld+json"]');
-    if (isAdmin || isNotFound) {
+    if (isPrivatePortal || isNotFound) {
       existingJsonLd?.remove();
     } else {
       const jsonLdScript = existingJsonLd || document.createElement('script');
@@ -87,7 +120,7 @@ export const SeoHeadSync: React.FC<SeoHeadSyncProps> = ({ page, isNotFound, isAd
         document.head.appendChild(jsonLdScript);
       }
     }
-  }, [page, isNotFound, isAdmin]);
+  }, [page, isNotFound, effectivePortalMode]);
 
   return null;
 };

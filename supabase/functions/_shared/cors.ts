@@ -19,6 +19,28 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
   'video/mp4',
 ]);
 
+export const APPROVED_DOCUMENT_CATEGORIES = [
+  'Aadhaar / Voter ID / Driving Licence',
+  'PAN Card',
+  'Proposed Showroom Land Documents',
+  'Last Educational Qualification Certificate',
+  'Bank Statement (Minimum 3 Months)',
+  'Income Tax Return (Last 2 Years)',
+  'Passport-Size Photograph',
+  '360-Degree Showroom Site Video (MP4)',
+] as const;
+
+export const APPROVED_DOCUMENT_CATEGORY_SET = new Set<string>(APPROVED_DOCUMENT_CATEGORIES);
+
+export const ALLOWED_DOCUMENT_STATUSES = new Set([
+  'PENDING',
+  'UPLOADED',
+  'UNDER REVIEW',
+  'APPROVED',
+  'REJECTED',
+  'RESUBMISSION REQUIRED',
+]);
+
 export const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const PRODUCTION_ALLOWED_ORIGINS = new Set([
@@ -75,8 +97,8 @@ export function buildCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin');
   const headers: Record<string, string> = {
     'Access-Control-Allow-Headers':
-      'authorization, x-client-info, apikey, content-type, x-supabase-api-version',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-customer-session',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -155,10 +177,12 @@ export async function checkDbRateLimit(
   req: Request,
   bucket: string,
   maxRequests: number,
-  windowMs: number
+  windowMs: number,
+  customSubjectKey?: string
 ): Promise<{ allowed: boolean; retryAfterSec: number }> {
   const salt = Deno.env.get('RATE_LIMIT_SALT') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || 'portal-salt';
-  const ipHash = (await sha256Hex(`${salt}:${getClientIp(req)}`)).slice(0, 32);
+  const subject = customSubjectKey || getClientIp(req);
+  const ipHash = (await sha256Hex(`${salt}:${subject}`)).slice(0, 32);
   const windowStartIso = new Date(Date.now() - windowMs).toISOString();
 
   const { data: recentEvents, error: selectErr } = await adminClient
@@ -210,8 +234,9 @@ function fromBase64Url(str: string): Uint8Array {
   return bytes;
 }
 
-async function getHmacKey(): Promise<CryptoKey> {
-  const secret = Deno.env.get('UPLOAD_TOKEN_SECRET') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+async function getHmacKey(secretOverride?: string): Promise<CryptoKey> {
+  const secret =
+    secretOverride || Deno.env.get('UPLOAD_TOKEN_SECRET') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!secret) {
     throw new Error('Upload signing secret is not configured.');
   }
@@ -225,24 +250,47 @@ async function getHmacKey(): Promise<CryptoKey> {
 }
 
 export interface UploadTokenPayload {
+  purpose?: 'initial_upload';
   enquiryId: string;
   referenceId: string;
   exp: number;
 }
 
-export async function signUploadToken(payload: UploadTokenPayload): Promise<string> {
-  const key = await getHmacKey();
+export interface CustomerSessionPayload {
+  purpose: 'customer_session';
+  enquiryId: string;
+  referenceId: string;
+  exp: number;
+}
+
+export interface UploadConfirmPayload {
+  purpose: 'doc_confirm';
+  enquiryId: string;
+  documentType: string;
+  storagePath: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  exp: number;
+}
+
+async function signHmacPayload<T extends object>(payload: T, secretOverride?: string): Promise<string> {
+  const key = await getHmacKey(secretOverride);
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
   return `${payloadB64}.${toBase64Url(new Uint8Array(sig))}`;
 }
 
-export async function verifyUploadToken(token: string): Promise<UploadTokenPayload | null> {
+async function verifyHmacPayload<T extends { exp: number }>(
+  token: string,
+  secretOverride?: string
+): Promise<T | null> {
   try {
+    if (!token) return null;
     const parts = token.split('.');
     if (parts.length !== 2) return null;
     const [payloadB64, sigB64] = parts;
-    const key = await getHmacKey();
+    const key = await getHmacKey(secretOverride);
     const valid = await crypto.subtle.verify(
       'HMAC',
       key,
@@ -250,20 +298,93 @@ export async function verifyUploadToken(token: string): Promise<UploadTokenPaylo
       new TextEncoder().encode(payloadB64)
     );
     if (!valid) return null;
-    const parsed = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64))) as UploadTokenPayload;
-    if (
-      !parsed ||
-      typeof parsed.enquiryId !== 'string' ||
-      typeof parsed.referenceId !== 'string' ||
-      typeof parsed.exp !== 'number' ||
-      Date.now() > parsed.exp
-    ) {
+    const parsed = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64))) as T;
+    if (!parsed || typeof parsed.exp !== 'number' || Date.now() > parsed.exp) {
       return null;
     }
     return parsed;
   } catch {
     return null;
   }
+}
+
+export async function signUploadToken(payload: UploadTokenPayload): Promise<string> {
+  return signHmacPayload(payload);
+}
+
+export async function verifyUploadToken(token: string): Promise<UploadTokenPayload | null> {
+  const parsed = await verifyHmacPayload<UploadTokenPayload & { purpose?: string }>(token);
+  if (
+    !parsed ||
+    (parsed.purpose && parsed.purpose !== 'initial_upload') ||
+    typeof parsed.enquiryId !== 'string' ||
+    typeof parsed.referenceId !== 'string'
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+function getCustomerSessionSecret(): string | undefined {
+  return (
+    Deno.env.get('CUSTOMER_SESSION_SECRET') ||
+    Deno.env.get('UPLOAD_TOKEN_SECRET') ||
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  );
+}
+
+export async function signCustomerSessionToken(payload: CustomerSessionPayload): Promise<string> {
+  return signHmacPayload(payload, getCustomerSessionSecret());
+}
+
+export async function verifyCustomerSessionToken(
+  token: string
+): Promise<CustomerSessionPayload | null> {
+  const parsed = await verifyHmacPayload<CustomerSessionPayload>(
+    token,
+    getCustomerSessionSecret()
+  );
+  if (
+    !parsed ||
+    parsed.purpose !== 'customer_session' ||
+    typeof parsed.enquiryId !== 'string' ||
+    typeof parsed.referenceId !== 'string'
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export async function signUploadConfirmToken(payload: UploadConfirmPayload): Promise<string> {
+  return signHmacPayload(payload, getCustomerSessionSecret());
+}
+
+export async function verifyUploadConfirmToken(
+  token: string
+): Promise<UploadConfirmPayload | null> {
+  const parsed = await verifyHmacPayload<UploadConfirmPayload>(
+    token,
+    getCustomerSessionSecret()
+  );
+  if (
+    !parsed ||
+    parsed.purpose !== 'doc_confirm' ||
+    typeof parsed.enquiryId !== 'string' ||
+    typeof parsed.documentType !== 'string' ||
+    typeof parsed.storagePath !== 'string' ||
+    typeof parsed.filename !== 'string' ||
+    typeof parsed.mimeType !== 'string' ||
+    typeof parsed.sizeBytes !== 'number'
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export function sanitizeFilename(raw: string): string {
+  const base = raw.split(/[/\\]/).pop() || 'document';
+  const cleaned = base.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/_{2,}/g, '_');
+  return cleaned.slice(0, 120) || 'document';
 }
 
 export function normalizeText(value: unknown, maxLen: number): string {

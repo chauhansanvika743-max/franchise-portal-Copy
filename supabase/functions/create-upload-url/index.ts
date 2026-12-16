@@ -134,22 +134,73 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // Support versioned category tracking if migration 202612160001 is applied
+    let nextVersion = 1;
+    let previousCurrentId: string | null = null;
+    const { data: priorRows, error: priorErr } = await adminClient
+      .from('enquiry_documents')
+      .select('id, version_number, is_current')
+      .eq('enquiry_id', tokenPayload.enquiryId)
+      .eq('document_type', documentType)
+      .order('version_number', { ascending: false });
+
+    const migrationActive = !priorErr;
+    if (migrationActive && priorRows && priorRows.length > 0) {
+      nextVersion =
+        priorRows.reduce((max, row) => Math.max(max, Number(row.version_number ?? 1)), 0) + 1;
+      const prevCurrent = priorRows.find((r) => r.is_current !== false);
+      previousCurrentId = prevCurrent?.id ?? null;
+      await adminClient
+        .from('enquiry_documents')
+        .update({ is_current: false })
+        .eq('enquiry_id', tokenPayload.enquiryId)
+        .eq('document_type', documentType)
+        .eq('is_current', true);
+    }
+
+    const insertPayload: Record<string, unknown> = {
+      enquiry_id: tokenPayload.enquiryId,
+      storage_path: storagePath,
+      document_type: documentType,
+      original_filename: filename,
+      mime_type: mimeType,
+      size_bytes: Math.round(sizeBytes),
+    };
+    if (migrationActive) {
+      insertPayload.document_status = 'UPLOADED';
+      insertPayload.version_number = nextVersion;
+      insertPayload.is_current = true;
+    }
+
     const { data: docRow, error: docErr } = await adminClient
       .from('enquiry_documents')
-      .insert({
-        enquiry_id: tokenPayload.enquiryId,
-        storage_path: storagePath,
-        document_type: documentType,
-        original_filename: filename,
-        mime_type: mimeType,
-        size_bytes: Math.round(sizeBytes),
-      })
+      .insert(insertPayload)
       .select('id')
       .single();
 
     if (docErr || !docRow) {
       console.error('Document metadata insert error:', docErr);
       return jsonResponse(req, { error: 'Could not record document upload metadata.' }, 500);
+    }
+
+    if (migrationActive) {
+      if (previousCurrentId) {
+        await adminClient
+          .from('enquiry_documents')
+          .update({ replaced_by_id: docRow.id })
+          .eq('id', previousCurrentId);
+      }
+      await adminClient.from('document_review_history').insert({
+        document_id: docRow.id,
+        enquiry_id: tokenPayload.enquiryId,
+        document_type: documentType,
+        version_number: nextVersion,
+        action: previousCurrentId ? 'replaced' : 'uploaded',
+        previous_status: previousCurrentId ? 'UPLOADED' : 'PENDING',
+        new_status: 'UPLOADED',
+        actor_type: 'customer',
+        actor_id: tokenPayload.referenceId,
+      });
     }
 
     return jsonResponse(req, {

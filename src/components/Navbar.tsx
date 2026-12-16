@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { label: 'Franchise Info', path: '/jewellery-franchise-information' },
   { label: 'Investment', path: '/franchise-investment-information' },
   { label: 'FAQs', path: '/franchise-faq' },
+  { label: 'Document Portal', path: '/customer-login' },
   { label: 'Contact', path: '/contact-enquiry' },
 ];
 

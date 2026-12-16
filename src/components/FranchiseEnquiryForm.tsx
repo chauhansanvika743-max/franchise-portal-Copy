@@ -16,6 +16,7 @@ import {
   SPACE_INCONSISTENCY_ADVISORY,
   SPACE_REQUIREMENTS,
 } from '../data/franchiseKnowledge';
+import { APPROVED_DOCUMENT_CATEGORIES } from '../data/documentCategories';
 import { trackEvent } from '../utils/analytics';
 import {
   getEdgeFunctionUrl,
@@ -103,16 +104,7 @@ const INVESTMENT_CAPACITY_PRESETS = [
   'Self-Funded + Bank Finance Arrangement',
 ];
 
-const SUPPORTING_DOC_TYPES = [
-  'Aadhaar / Voter ID / Driving Licence',
-  'PAN Card',
-  'Proposed Showroom Land Documents',
-  'Last Educational Qualification Certificate',
-  'Bank Statement (Minimum 3 Months)',
-  'Income Tax Return (Last 2 Years)',
-  'Passport-Size Photograph',
-  '360-Degree Showroom Site Video (MP4)',
-];
+const SUPPORTING_DOC_TYPES = [...APPROVED_DOCUMENT_CATEGORIES];
 
 const RECEIPT_STORAGE_KEY = 'kj_franchise_submitted_receipt_v1';
 
@@ -249,6 +241,7 @@ export const FranchiseEnquiryForm: React.FC<FranchiseEnquiryFormProps> = ({
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadedDocs, setUploadedDocs] = useState<UploadedDocSummary[]>([]);
+  const [postSubmitDocChoice, setPostSubmitDocChoice] = useState<'choice' | 'upload_now' | 'later'>('choice');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -576,6 +569,7 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
       };
 
       setReceipt(confirmed);
+      setPostSubmitDocChoice('choice');
       trackEvent('enquiry_submit', {
         category: confirmed.summary.investmentCategory,
         tier: values.preferredTier,
@@ -696,6 +690,7 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
     setServerError(null);
     setUploadedDocs([]);
     setUploadError(null);
+    setPostSubmitDocChoice('choice');
     setSubmissionKey(generateSubmissionKey());
     try {
       localStorage.removeItem(RECEIPT_STORAGE_KEY);
@@ -933,78 +928,173 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
                     )}
                   </dl>
 
-                  {receipt.uploadToken && isSupabaseConfigured && (
-                    <div className="rounded-xl border border-[#E6DFD1] bg-[#FAF8F5] p-5 space-y-3">
+                  {/* Post-Submission Document Upload Choice (Optional) */}
+                  <div className="rounded-xl border border-[#E6DFD1] bg-[#FAF8F5] p-5 space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-xs font-semibold text-[#14110F]">
-                          Optional: Upload Supporting Documents (Private Supabase Storage)
+                          Supporting Document Submission (Optional)
                         </p>
                         <p className="mt-1 text-xs text-[#575049]">
-                          Attach scanned copies from the 8 approved documents (PDF, JPEG, PNG, or
-                          360° site video MP4, max 10 MB per file).
+                          Your enquiry is recorded. Choose whether to upload documents now or return
+                          later via the Customer Document Portal.
                         </p>
                       </div>
-
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <select
-                          aria-label="Document category"
-                          value={selectedDocType}
-                          onChange={(e) => setSelectedDocType(e.target.value)}
-                          className="min-h-[44px] flex-1 rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs text-[#14110F]"
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setPostSubmitDocChoice('upload_now')}
+                          className={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                            postSubmitDocChoice === 'upload_now'
+                              ? 'bg-[#14110F] text-[#D4AF63]'
+                              : 'border border-[#14110F] bg-[#14110F] text-[#D4AF63] hover:bg-[#2A2521]'
+                          }`}
                         >
-                          {SUPPORTING_DOC_TYPES.map((dt) => (
-                            <option key={dt} value={dt}>
-                              {dt}
-                            </option>
-                          ))}
-                        </select>
-
-                        <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold text-[#D4AF63] hover:bg-[#2A2521]">
-                          {uploadingDoc ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                              <span>Uploading...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Select &amp; Upload File</span>
-                            </>
-                          )}
-                          <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png,.mp4,application/pdf,image/jpeg,image/png,video/mp4"
-                            disabled={uploadingDoc}
-                            onChange={(e) => void handleDocumentUpload(e)}
-                            className="sr-only"
-                          />
-                        </label>
+                          Upload Supporting Documents
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPostSubmitDocChoice('later')}
+                          className={`min-h-[40px] rounded-lg border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                            postSubmitDocChoice === 'later'
+                              ? 'border-[#8A6522] bg-white text-[#8A6522]'
+                              : 'border-[#D8CFC0] bg-white text-[#14110F] hover:border-[#8A6522]'
+                          }`}
+                        >
+                          Upload Documents Later
+                        </button>
                       </div>
-
-                      {uploadError && (
-                        <p role="alert" className="text-xs text-[#7C1D26]">
-                          {uploadError}
-                        </p>
-                      )}
-
-                      {uploadedDocs.length > 0 && (
-                        <ul className="space-y-1.5 pt-1 text-xs text-[#2A2521]">
-                          {uploadedDocs.map((d) => (
-                            <li key={d.id} className="flex items-center gap-2">
-                              <CheckCircle2
-                                className="h-3.5 w-3.5 shrink-0 text-[#8A6522]"
-                                aria-hidden="true"
-                              />
-                              <span>
-                                <strong>{d.documentType}:</strong> {d.originalFilename}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
-                  )}
+
+                    {postSubmitDocChoice === 'later' && (
+                      <div className="rounded-lg border border-[#D4AF63]/50 bg-white p-4 text-xs leading-relaxed text-[#4A433D] space-y-2">
+                        <p>
+                          You can upload or replace supporting documents anytime using your{' '}
+                          <strong className="font-mono text-[#14110F]">
+                            {receipt.referenceId}
+                          </strong>{' '}
+                          Reference ID and Registered Mobile Number inside the Customer Document
+                          Portal.
+                        </p>
+                        {onNavigate && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigate(
+                                `/customer-login?ref=${encodeURIComponent(receipt.referenceId)}`
+                              )
+                            }
+                            className="inline-flex min-h-[36px] items-center rounded-lg border border-[#8A6522] bg-[#FAF5EA] px-3.5 py-1.5 text-xs font-semibold text-[#8A6522] hover:bg-[#F4EBD7] cursor-pointer"
+                          >
+                            Open Customer Document Portal
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {postSubmitDocChoice === 'upload_now' &&
+                      receipt.uploadToken &&
+                      isSupabaseConfigured && (
+                        <div className="space-y-3 border-t border-[#E6DFD1] pt-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-[#575049]">
+                              Attach copies from the 8 approved documents (PDF, JPEG, PNG, or 360°
+                              site video MP4, max 10 MB per file).
+                            </p>
+                            {onNavigate && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onNavigate(
+                                    `/customer-login?ref=${encodeURIComponent(receipt.referenceId)}`
+                                  )
+                                }
+                                className="text-xs font-semibold text-[#8A6522] underline underline-offset-4 hover:text-[#14110F] cursor-pointer"
+                              >
+                                Track All 8 Categories &amp; Statuses
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <select
+                              aria-label="Document category"
+                              value={selectedDocType}
+                              onChange={(e) => setSelectedDocType(e.target.value)}
+                              className="min-h-[44px] flex-1 rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs text-[#14110F]"
+                            >
+                              {SUPPORTING_DOC_TYPES.map((dt) => (
+                                <option key={dt} value={dt}>
+                                  {dt}
+                                </option>
+                              ))}
+                            </select>
+
+                            <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold text-[#D4AF63] hover:bg-[#2A2521]">
+                              {uploadingDoc ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                  <span>Uploading...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Select &amp; Upload File</span>
+                                </>
+                              )}
+                              <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.mp4,application/pdf,image/jpeg,image/png,video/mp4"
+                                disabled={uploadingDoc}
+                                onChange={(e) => void handleDocumentUpload(e)}
+                                className="sr-only"
+                              />
+                            </label>
+                          </div>
+
+                          {uploadError && (
+                            <p role="alert" className="text-xs text-[#7C1D26]">
+                              {uploadError}
+                            </p>
+                          )}
+
+                          {uploadedDocs.length > 0 && (
+                            <ul className="space-y-1.5 pt-1 text-xs text-[#2A2521]">
+                              {uploadedDocs.map((d) => (
+                                <li key={d.id} className="flex items-center gap-2">
+                                  <CheckCircle2
+                                    className="h-3.5 w-3.5 shrink-0 text-[#8A6522]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    <strong>{d.documentType}:</strong> {d.originalFilename}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+
+                    {postSubmitDocChoice === 'upload_now' &&
+                      (!receipt.uploadToken || !isSupabaseConfigured) &&
+                      onNavigate && (
+                        <div className="border-t border-[#E6DFD1] pt-3 text-xs text-[#4A433D]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigate(
+                                `/customer-login?ref=${encodeURIComponent(receipt.referenceId)}`
+                              )
+                            }
+                            className="inline-flex min-h-[38px] items-center rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold text-[#D4AF63] hover:bg-[#2A2521] cursor-pointer"
+                          >
+                            Continue to Customer Document Portal
+                          </button>
+                        </div>
+                      )}
+                  </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E6DFD1] pt-5">
                     <p className="text-xs text-[#6E655E]">

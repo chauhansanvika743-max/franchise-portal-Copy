@@ -2,10 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   CheckCircle2,
+  Clock,
   Database,
   Download,
   ExternalLink,
   FileText,
+  History,
+  Loader2,
   Lock,
   LogOut,
   RefreshCw,
@@ -13,6 +16,10 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import {
+  DOCUMENT_STATUS_BADGE_CLASSES,
+  type DocumentReviewStatus,
+} from '../data/documentCategories';
 import {
   getEdgeFunctionUrl,
   getSupabaseAnonHeaders,
@@ -53,6 +60,29 @@ interface EnquiryDocumentRow {
   original_filename: string;
   mime_type: string;
   size_bytes: number;
+  document_status?: DocumentReviewStatus | null;
+  version_number?: number | null;
+  is_current?: boolean | null;
+  rejection_reason?: string | null;
+  admin_notes?: string | null;
+  reviewed_at?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+interface DocumentReviewHistoryRow {
+  id: string;
+  document_id: string;
+  enquiry_id: string;
+  document_type: string;
+  version_number: number;
+  action: string;
+  previous_status: string | null;
+  new_status: string;
+  reason: string | null;
+  admin_notes: string | null;
+  actor_type: string;
+  actor_id: string | null;
   created_at: string;
 }
 
@@ -132,21 +162,38 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
   const [isBusyExport, setIsBusyExport] = useState(false);
   const [realtimeLive, setRealtimeLive] = useState(false);
 
+  const [reviewHistoryByEnquiry, setReviewHistoryByEnquiry] = useState<
+    Record<string, DocumentReviewHistoryRow[]>
+  >({});
+  const [reviewReasonDrafts, setReviewReasonDrafts] = useState<Record<string, string>>({});
+  const [activeRejectDocId, setActiveRejectDocId] = useState<{
+    id: string;
+    targetStatus: 'REJECTED' | 'RESUBMISSION REQUIRED';
+  } | null>(null);
+  const [reviewingDocId, setReviewingDocId] = useState<string | null>(null);
+  const [showAllDocVersions, setShowAllDocVersions] = useState(false);
+
   const loadEnquiriesAndDocuments = useCallback(async () => {
     if (!supabase || !isVerifiedAdmin) return;
     setIsLoadingRows(true);
     setActionError(null);
     try {
-      const [{ data: rows, error: rowsErr }, { data: docs, error: docsErr }] = await Promise.all([
-        supabase
-          .from('franchise_enquiries')
-          .select('*')
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('enquiry_documents')
-          .select('*')
-          .order('created_at', { ascending: false }),
-      ]);
+      const [{ data: rows, error: rowsErr }, { data: docs, error: docsErr }, histRes] =
+        await Promise.all([
+          supabase
+            .from('franchise_enquiries')
+            .select('*')
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('enquiry_documents')
+            .select('*')
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('document_review_history')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(400),
+        ]);
 
       if (rowsErr) throw rowsErr;
       if (docsErr) throw docsErr;
@@ -160,6 +207,15 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
         grouped[doc.enquiry_id].push(doc);
       }
       setDocumentsByEnquiry(grouped);
+
+      if (!histRes.error && histRes.data) {
+        const groupedHist: Record<string, DocumentReviewHistoryRow[]> = {};
+        for (const h of histRes.data as DocumentReviewHistoryRow[]) {
+          if (!groupedHist[h.enquiry_id]) groupedHist[h.enquiry_id] = [];
+          groupedHist[h.enquiry_id].push(h);
+        }
+        setReviewHistoryByEnquiry(groupedHist);
+      }
     } catch (err: unknown) {
       setActionError(
         formatSupabaseClientError(err, 'Unable to load enquiries from Supabase.')
@@ -251,6 +307,13 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'franchise_enquiries' },
+        () => {
+          void loadEnquiriesAndDocuments();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'enquiry_documents' },
         () => {
           void loadEnquiriesAndDocuments();
         }
@@ -372,6 +435,66 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
       setActionError(
         formatSupabaseClientError(err, 'Unable to generate temporary document link.')
       );
+    }
+  };
+
+  const handleReviewDocument = async (
+    doc: EnquiryDocumentRow,
+    targetStatus: 'UNDER REVIEW' | 'APPROVED' | 'REJECTED' | 'RESUBMISSION REQUIRED',
+    reasonText?: string
+  ) => {
+    if (!session?.access_token || reviewingDocId) return;
+    const trimmedReason = (reasonText ?? '').trim();
+    if (
+      (targetStatus === 'REJECTED' || targetStatus === 'RESUBMISSION REQUIRED') &&
+      trimmedReason.length < 3
+    ) {
+      setActionError('Please enter a rejection or resubmission reason (at least 3 characters).');
+      return;
+    }
+
+    setReviewingDocId(doc.id);
+    setActionError(null);
+    setActionSuccess(null);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+    try {
+      const res = await fetch(getEdgeFunctionUrl('admin-review-document'), {
+        method: 'POST',
+        headers: {
+          ...getSupabaseAnonHeaders(),
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          action: 'review',
+          documentId: doc.id,
+          documentStatus: targetStatus,
+          rejectionReason: trimmedReason || undefined,
+        }),
+        signal: controller.signal,
+      });
+
+      const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+      if (!res.ok) {
+        setActionError(
+          body.error ||
+            body.message ||
+            `Document review update failed (HTTP ${res.status}).`
+        );
+        return;
+      }
+
+      setActiveRejectDocId(null);
+      setActionSuccess(
+        `Updated "${doc.document_type}" (v${doc.version_number ?? 1}) to ${targetStatus}.`
+      );
+      await loadEnquiriesAndDocuments();
+    } catch (err: unknown) {
+      setActionError(await classifyAdminEdgeTransportError(err));
+    } finally {
+      window.clearTimeout(timeoutId);
+      setReviewingDocId(null);
     }
   };
 
@@ -974,41 +1097,242 @@ export const AdminEnquiriesView: React.FC<AdminEnquiriesViewProps> = ({ onNaviga
                 </div>
               </dl>
 
-              {/* Attached Private Storage Files */}
-              <div className="border-t border-[#E6DFD1] pt-4">
-                <h3 className="text-xs font-semibold text-[#14110F]">
-                  Uploaded Supporting Documents
-                </h3>
+              {/* Attached Private Storage Files & Document Review Controls */}
+              <div className="border-t border-[#E6DFD1] pt-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-[#14110F]">
+                    Supporting Documents &amp; Verification
+                  </h3>
+                  {(documentsByEnquiry[selectedEnquiry.id] || []).some(
+                    (d) => d.is_current === false
+                  ) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllDocVersions((prev) => !prev)}
+                      className="text-[11px] font-medium text-[#8A6522] underline underline-offset-2 cursor-pointer"
+                    >
+                      {showAllDocVersions ? 'Current Versions Only' : 'Show Previous Versions'}
+                    </button>
+                  )}
+                </div>
+
                 {(documentsByEnquiry[selectedEnquiry.id] || []).length === 0 ? (
-                  <p className="mt-1.5 text-xs text-[#6E655E]">
-                    No files uploaded for this enquiry.
+                  <p className="text-xs text-[#6E655E]">
+                    No files uploaded for this enquiry yet.
                   </p>
                 ) : (
-                  <ul className="mt-2 space-y-2">
-                    {(documentsByEnquiry[selectedEnquiry.id] || []).map((doc) => (
-                      <li
-                        key={doc.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] px-3 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-[#14110F]">
-                            {doc.document_type}
-                          </p>
-                          <p className="truncate text-[11px] text-[#6E655E]">
-                            {doc.original_filename} ({Math.round(doc.size_bytes / 1024)} KB)
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleOpenDocument(doc)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded border border-[#D8CFC0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14110F] hover:border-[#8A6522] cursor-pointer"
-                        >
-                          <span>View</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
+                  <ul className="space-y-3">
+                    {(documentsByEnquiry[selectedEnquiry.id] || [])
+                      .filter((doc) => showAllDocVersions || doc.is_current !== false)
+                      .map((doc) => {
+                        const docStatus = (doc.document_status || 'UPLOADED') as DocumentReviewStatus;
+                        const isBusyDoc = reviewingDocId === doc.id;
+                        const isRejectPromptOpen = activeRejectDocId?.id === doc.id;
+                        const draftReason = reviewReasonDrafts[doc.id] ?? doc.rejection_reason ?? '';
+
+                        return (
+                          <li
+                            key={doc.id}
+                            className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3 text-xs space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="font-semibold text-[#14110F]">
+                                    {doc.document_type}
+                                  </p>
+                                  <span className="font-mono text-[10px] text-[#8A6522]">
+                                    v{doc.version_number ?? 1}
+                                  </span>
+                                  {doc.is_current === false && (
+                                    <span className="rounded bg-[#E6DFD1] px-1.5 py-0.5 text-[10px] text-[#575049]">
+                                      Replaced
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      DOCUMENT_STATUS_BADGE_CLASSES[docStatus] ||
+                                      DOCUMENT_STATUS_BADGE_CLASSES.UPLOADED
+                                    }`}
+                                  >
+                                    {docStatus}
+                                  </span>
+                                </div>
+                                <p className="truncate text-[11px] text-[#575049]">
+                                  {doc.original_filename} ({Math.max(1, Math.round(doc.size_bytes / 1024))}{' '}
+                                  KB)
+                                </p>
+                                <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-[#6E655E]">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock className="h-3 w-3" aria-hidden="true" />
+                                    Uploaded {new Date(doc.created_at).toLocaleString()}
+                                  </span>
+                                  {doc.reviewed_at && (
+                                    <span>
+                                      Reviewed {new Date(doc.reviewed_at).toLocaleString()}
+                                    </span>
+                                  )}
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => void handleOpenDocument(doc)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded border border-[#D8CFC0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14110F] hover:border-[#8A6522] cursor-pointer"
+                              >
+                                <span>View / Download</span>
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            </div>
+
+                            {doc.rejection_reason && (
+                              <div className="rounded border border-[#7C1D26]/30 bg-[#7C1D26]/5 px-2.5 py-1.5 text-[11px] text-[#7C1D26]">
+                                <strong>Rejection Reason:</strong> {doc.rejection_reason}
+                              </div>
+                            )}
+
+                            {/* Review Action Buttons (only for current active versions) */}
+                            {doc.is_current !== false && (
+                              <div className="space-y-2 border-t border-[#E6DFD1] pt-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={isBusyDoc || docStatus === 'APPROVED'}
+                                    onClick={() => void handleReviewDocument(doc, 'APPROVED')}
+                                    className="rounded border border-emerald-700/35 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-45 cursor-pointer"
+                                  >
+                                    {isBusyDoc ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      'Approve'
+                                    )}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={isBusyDoc || docStatus === 'UNDER REVIEW'}
+                                    onClick={() => void handleReviewDocument(doc, 'UNDER REVIEW')}
+                                    className="rounded border border-amber-700/35 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-45 cursor-pointer"
+                                  >
+                                    Under Review
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={isBusyDoc}
+                                    onClick={() =>
+                                      setActiveRejectDocId({
+                                        id: doc.id,
+                                        targetStatus: 'REJECTED',
+                                      })
+                                    }
+                                    className="rounded border border-[#7C1D26]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#7C1D26] hover:bg-[#7C1D26]/5 disabled:opacity-45 cursor-pointer"
+                                  >
+                                    Reject
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    disabled={isBusyDoc}
+                                    onClick={() =>
+                                      setActiveRejectDocId({
+                                        id: doc.id,
+                                        targetStatus: 'RESUBMISSION REQUIRED',
+                                      })
+                                    }
+                                    className="rounded border border-[#8A6522]/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#8A6522] hover:bg-[#FAF5EA] disabled:opacity-45 cursor-pointer"
+                                  >
+                                    Request Replacement
+                                  </button>
+                                </div>
+
+                                {isRejectPromptOpen && activeRejectDocId && (
+                                  <div className="space-y-2 rounded-lg border border-[#7C1D26]/30 bg-white p-2.5">
+                                    <label
+                                      htmlFor={`reject-reason-${doc.id}`}
+                                      className="block text-[11px] font-semibold text-[#7C1D26]"
+                                    >
+                                      {activeRejectDocId.targetStatus === 'REJECTED'
+                                        ? 'Mandatory Rejection Reason (visible to applicant)'
+                                        : 'Mandatory Resubmission Reason (visible to applicant)'}
+                                    </label>
+                                    <textarea
+                                      id={`reject-reason-${doc.id}`}
+                                      rows={2}
+                                      value={draftReason}
+                                      onChange={(e) =>
+                                        setReviewReasonDrafts((prev) => ({
+                                          ...prev,
+                                          [doc.id]: e.target.value,
+                                        }))
+                                      }
+                                      placeholder="Explain why this document needs correction or replacement..."
+                                      className="w-full rounded border border-[#D8CFC0] bg-[#FAF8F5] px-2.5 py-1.5 text-[11px] text-[#14110F] focus:border-[#7C1D26] focus:outline-none"
+                                    />
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        disabled={isBusyDoc}
+                                        onClick={() =>
+                                          void handleReviewDocument(
+                                            doc,
+                                            activeRejectDocId.targetStatus,
+                                            draftReason
+                                          )
+                                        }
+                                        className="rounded bg-[#7C1D26] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#64161D] disabled:opacity-55 cursor-pointer"
+                                      >
+                                        {activeRejectDocId.targetStatus === 'REJECTED'
+                                          ? 'Confirm Reject'
+                                          : 'Confirm Request Replacement'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveRejectDocId(null)}
+                                        className="rounded border border-[#D8CFC0] px-2.5 py-1 text-[11px] text-[#575049] cursor-pointer"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                   </ul>
+                )}
+
+                {/* Document Audit History for Selected Enquiry */}
+                {(reviewHistoryByEnquiry[selectedEnquiry.id] || []).length > 0 && (
+                  <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#14110F]">
+                      <History className="h-3.5 w-3.5 text-[#8A6522]" aria-hidden="true" />
+                      <span>
+                        Document Review History (
+                        {(reviewHistoryByEnquiry[selectedEnquiry.id] || []).length})
+                      </span>
+                    </p>
+                    <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto text-[11px] text-[#4A433D]">
+                      {(reviewHistoryByEnquiry[selectedEnquiry.id] || []).map((hist) => (
+                        <li
+                          key={hist.id}
+                          className="border-b border-[#E6DFD1]/70 pb-1 last:border-b-0"
+                        >
+                          <span className="font-medium text-[#14110F]">
+                            {hist.document_type} (v{hist.version_number})
+                          </span>{' '}
+                          → <strong>{hist.new_status}</strong>
+                          {hist.reason ? ` · "${hist.reason}"` : ''}
+                          <span className="block text-[10px] text-[#6E655E]">
+                            {hist.actor_type === 'admin' ? `Admin (${hist.actor_id || 'desk'})` : 'Applicant'}{' '}
+                            · {new Date(hist.created_at).toLocaleString()}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
 

@@ -5,9 +5,10 @@ import {
   EnquiryAssistant,
   type AssistantApplicantContext,
 } from './components/EnquiryAssistant';
-import { SeoHeadSync } from './components/SeoHeadSync';
+import { SeoHeadSync, type PrivatePortalMode } from './components/SeoHeadSync';
 import { WelcomeModal } from './components/WelcomeModal';
 import type { TierKey } from './components/InvestmentSection';
+import type { CustomerSessionState } from './lib/customerSession';
 import {
   findSeoPage,
   NOT_FOUND_PAGE,
@@ -61,9 +62,20 @@ const AdminEnquiriesView = lazy(() =>
     default: m.AdminEnquiriesView,
   }))
 );
+const CustomerLoginView = lazy(() =>
+  import('./components/CustomerLoginView').then((m) => ({
+    default: m.CustomerLoginView,
+  }))
+);
+const CustomerDashboardView = lazy(() =>
+  import('./components/CustomerDashboardView').then((m) => ({
+    default: m.CustomerDashboardView,
+  }))
+);
 
 function resolvePath(rawPath: string): string {
-  const normalized = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '');
+  const pathOnly = rawPath.split('?')[0].split('#')[0] || '/';
+  const normalized = pathOnly === '/' ? '/' : pathOnly.replace(/\/+$/, '');
   return REDIRECT_MAP[normalized] || normalized;
 }
 
@@ -128,6 +140,8 @@ export default function App() {
   const [selectedTier, setSelectedTier] = useState<TierKey>('Tier 1');
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [consent, setConsent] = useState<ConsentChoice>(() => getAnalyticsConsent());
+  const [customerSession, setCustomerSession] = useState<CustomerSessionState | null>(null);
+  const [loginPrefillRef, setLoginPrefillRef] = useState<string>('');
 
   useEffect(() => {
     const onPopState = () => {
@@ -137,9 +151,16 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Show welcome popup once after 3.5 seconds on first visit (never on admin route)
+  // Show welcome popup once after 3.5 seconds on first visit (never on private portal routes)
   useEffect(() => {
-    if (typeof window === 'undefined' || currentPath === '/admin-enquiries') return;
+    if (
+      typeof window === 'undefined' ||
+      currentPath === '/admin-enquiries' ||
+      currentPath === '/customer-login' ||
+      currentPath === '/customer-dashboard'
+    ) {
+      return;
+    }
     try {
       if (localStorage.getItem('kj_welcome_popup_seen_v1')) return;
     } catch {
@@ -157,9 +178,17 @@ export default function App() {
   }, [currentPath]);
 
   const navigate = useCallback((targetPath: string) => {
-    const clean = resolvePath(targetPath);
-    if (window.location.pathname !== clean) {
-      window.history.pushState({}, '', clean);
+    const [rawPathname, rawSearch] = targetPath.split('?');
+    const clean = resolvePath(rawPathname);
+    const fullTarget = rawSearch ? `${clean}?${rawSearch}` : clean;
+    if (rawSearch) {
+      const refParam = new URLSearchParams(rawSearch).get('ref')?.trim().toUpperCase();
+      if (refParam) {
+        setLoginPrefillRef(refParam);
+      }
+    }
+    if (`${window.location.pathname}${window.location.search}` !== fullTarget) {
+      window.history.pushState({}, '', fullTarget);
     }
     setCurrentPath(clean);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -250,8 +279,19 @@ export default function App() {
   );
 
   const isAdminRoute = currentPath === '/admin-enquiries';
-  const matchedPage = isAdminRoute ? undefined : findSeoPage(currentPath);
-  const isNotFound = !isAdminRoute && !matchedPage;
+  const isCustomerLoginRoute = currentPath === '/customer-login';
+  const isCustomerDashboardRoute = currentPath === '/customer-dashboard';
+  const portalMode: PrivatePortalMode = isAdminRoute
+    ? 'admin'
+    : isCustomerLoginRoute
+      ? 'customer_login'
+      : isCustomerDashboardRoute
+        ? 'customer_dashboard'
+        : null;
+  const isPrivatePortalRoute = portalMode !== null;
+
+  const matchedPage = isPrivatePortalRoute ? undefined : findSeoPage(currentPath);
+  const isNotFound = !isPrivatePortalRoute && !matchedPage;
   const activePage = matchedPage || NOT_FOUND_PAGE;
   const isHome = currentPath === '/';
 
@@ -262,7 +302,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#14110F]">
-      <SeoHeadSync page={activePage} isNotFound={isNotFound} isAdmin={isAdminRoute} />
+      <SeoHeadSync
+        page={activePage}
+        isNotFound={isNotFound}
+        isAdmin={isAdminRoute}
+        portalMode={portalMode}
+      />
 
       <Navbar
         currentPath={currentPath}
@@ -275,6 +320,26 @@ export default function App() {
         {isAdminRoute && (
           <Suspense fallback={<SectionFallback />}>
             <AdminEnquiriesView onNavigate={navigate} />
+          </Suspense>
+        )}
+
+        {isCustomerLoginRoute && (
+          <Suspense fallback={<SectionFallback />}>
+            <CustomerLoginView
+              onNavigate={navigate}
+              initialReferenceId={loginPrefillRef || applicantContext.referenceId || ''}
+              onLoginSuccess={(nextSession) => setCustomerSession(nextSession)}
+            />
+          </Suspense>
+        )}
+
+        {isCustomerDashboardRoute && (
+          <Suspense fallback={<SectionFallback />}>
+            <CustomerDashboardView
+              session={customerSession}
+              onNavigate={navigate}
+              onSignOut={() => setCustomerSession(null)}
+            />
           </Suspense>
         )}
 
@@ -308,7 +373,7 @@ export default function App() {
           </>
         )}
 
-        {!isHome && !isAdminRoute && !isNotFound && (
+        {!isHome && !isPrivatePortalRoute && !isNotFound && (
           <Suspense fallback={<SectionFallback />}>
             <AuthorityGuideView
               page={activePage}
@@ -401,6 +466,19 @@ export default function App() {
                 <li>
                   <a href="/robots.txt" className="hover:text-[#D4AF63] transition-colors">
                     Robots.txt
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/customer-login"
+                    rel="nofollow"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate('/customer-login');
+                    }}
+                    className="hover:text-[#D4AF63] transition-colors"
+                  >
+                    Customer Document Portal
                   </a>
                 </li>
                 <li>

@@ -375,24 +375,46 @@ function renderSsrBodyHtml(page: SeoPageConfig): string {
   )}</p>${sectionsHtml}${faqsHtml}${relatedHtml}</main>`;
 }
 
+type ServerPrivatePortalMode = 'admin' | 'customer_login' | 'customer_dashboard' | null;
+
+function resolveServerPortalMode(reqPath: string): ServerPrivatePortalMode {
+  if (reqPath === '/admin-enquiries') return 'admin';
+  if (reqPath === '/customer-login') return 'customer_login';
+  if (reqPath === '/customer-dashboard') return 'customer_dashboard';
+  return null;
+}
+
 function injectSeoHtml(
   templateHtml: string,
   page: SeoPageConfig,
   baseUrl: string,
   isNotFound: boolean,
-  isAdminRoute = false
+  portalMode: ServerPrivatePortalMode = null
 ): string {
-  const effectiveTitle = isAdminRoute
-    ? 'Admin Enquiries Desk | Jewellery Franchise India'
-    : page.title;
-  const effectiveDescription = isAdminRoute
-    ? 'Protected Supabase Admin Enquiry Management Portal.'
-    : page.description;
+  const isPrivatePortal = portalMode !== null;
+  const effectiveTitle =
+    portalMode === 'admin'
+      ? 'Admin Enquiries Desk | Jewellery Franchise India'
+      : portalMode === 'customer_login'
+        ? 'Customer Document Portal | Jewellery Franchise India'
+        : portalMode === 'customer_dashboard'
+          ? 'Customer Document Dashboard | Jewellery Franchise India'
+          : page.title;
+  const effectiveDescription =
+    portalMode === 'admin'
+      ? 'Protected Supabase Admin Enquiry Management Portal.'
+      : portalMode === 'customer_login' || portalMode === 'customer_dashboard'
+        ? 'Applicant supporting document upload and verification status portal.'
+        : page.description;
   const canonicalUrl = `${baseUrl}${page.path === '/' ? '/' : page.path}`;
   const ogImageUrl = `${baseUrl}/src/assets/images/hero_jewellery_showroom_1796892692910.jpg`;
-  const robotsValue = isAdminRoute ? 'noindex, nofollow' : isNotFound ? 'noindex, follow' : 'index, follow';
+  const robotsValue = isPrivatePortal
+    ? 'noindex, nofollow'
+    : isNotFound
+      ? 'noindex, follow'
+      : 'index, follow';
   const jsonLd =
-    isAdminRoute || isNotFound
+    isPrivatePortal || isNotFound
       ? ''
       : `<script type="application/ld+json">${buildStructuredDataJsonLd(page, baseUrl)}</script>`;
 
@@ -408,7 +430,9 @@ function injectSeoHtml(
   );
   html = html.replace(
     '<!--SSR_CANONICAL-->',
-    isAdminRoute || isNotFound ? '' : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`
+    isPrivatePortal || isNotFound
+      ? ''
+      : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`
   );
   html = html.replace(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
@@ -435,12 +459,13 @@ function injectSeoHtml(
     `<meta name="twitter:description" content="${escapeHtml(effectiveDescription)}" />`
   );
   html = html.replace('<!--SSR_JSONLD-->', jsonLd);
-  html = html.replace(
-    '<!--SSR_BODY-->',
-    isAdminRoute
+  const portalBody =
+    portalMode === 'admin'
       ? '<main><h1>Admin Enquiries Desk</h1><p>Supabase Auth protected administration portal.</p></main>'
-      : renderSsrBodyHtml(page)
-  );
+      : portalMode === 'customer_login'
+        ? '<main><h1>Customer Document Portal</h1><p>Sign in with your Enquiry Reference ID and Registered Mobile Number to manage supporting documents.</p></main>'
+        : '<main><h1>Customer Document Dashboard</h1><p>Upload supporting documents and track verification status.</p></main>';
+  html = html.replace('<!--SSR_BODY-->', isPrivatePortal ? portalBody : renderSsrBodyHtml(page));
   return html;
 }
 
@@ -625,6 +650,8 @@ export async function createApp(): Promise<express.Express> {
       'Allow: /',
       'Disallow: /api/',
       'Disallow: /admin-enquiries',
+      'Disallow: /customer-login',
+      'Disallow: /customer-dashboard',
       '',
       `Sitemap: ${baseUrl}/sitemap.xml`,
     ].join('\n');
@@ -833,22 +860,23 @@ export async function createApp(): Promise<express.Express> {
         const templatePath = path.resolve(__dirname, 'index.html');
         const rawTemplate = await fsp.readFile(templatePath, 'utf-8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
-        const isAdminRoute = req.path === '/admin-enquiries';
-        const matchedPage = isAdminRoute ? undefined : findSeoPage(req.path);
-        const isNotFound = !isAdminRoute && !matchedPage;
+        const portalMode = resolveServerPortalMode(req.path);
+        const isPrivatePortal = portalMode !== null;
+        const matchedPage = isPrivatePortal ? undefined : findSeoPage(req.path);
+        const isNotFound = !isPrivatePortal && !matchedPage;
         const page = matchedPage || NOT_FOUND_PAGE;
         const finalHtml = injectSeoHtml(
           transformed,
           page,
           resolveBaseUrl(req),
           isNotFound,
-          isAdminRoute
+          portalMode
         );
         res.setHeader(
           'Cache-Control',
-          isAdminRoute ? 'private, no-store' : 'public, max-age=0, must-revalidate'
+          isPrivatePortal ? 'private, no-store' : 'public, max-age=0, must-revalidate'
         );
-        if (isAdminRoute) {
+        if (isPrivatePortal) {
           res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         }
         return res
@@ -883,22 +911,23 @@ export async function createApp(): Promise<express.Express> {
         return res.status(404).send('Application build not found.');
       }
       const template = await fsp.readFile(indexFile, 'utf-8');
-      const isAdminRoute = req.path === '/admin-enquiries';
-      const matchedPage = isAdminRoute ? undefined : findSeoPage(req.path);
-      const isNotFound = !isAdminRoute && !matchedPage;
+      const portalMode = resolveServerPortalMode(req.path);
+      const isPrivatePortal = portalMode !== null;
+      const matchedPage = isPrivatePortal ? undefined : findSeoPage(req.path);
+      const isNotFound = !isPrivatePortal && !matchedPage;
       const page = matchedPage || NOT_FOUND_PAGE;
       const finalHtml = injectSeoHtml(
         template,
         page,
         resolveBaseUrl(req),
         isNotFound,
-        isAdminRoute
+        portalMode
       );
       res.setHeader(
         'Cache-Control',
-        isAdminRoute ? 'private, no-store' : 'public, max-age=0, must-revalidate'
+        isPrivatePortal ? 'private, no-store' : 'public, max-age=0, must-revalidate'
       );
-      if (isAdminRoute) {
+      if (isPrivatePortal) {
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       }
       return res
