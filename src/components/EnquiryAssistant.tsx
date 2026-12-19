@@ -696,10 +696,13 @@ export const EnquiryAssistant: React.FC<EnquiryAssistantProps> = ({
 
               <button
                 type="button"
-                onClick={onJumpToEnquiryForm}
-                className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold text-[#D4AF63] whitespace-nowrap transition-colors hover:bg-[#2A2521] cursor-pointer"
+                onClick={() => {
+                  trackEvent('cta_click', { target: 'apply_now', placement: 'assistant_panel' });
+                  onJumpToEnquiryForm();
+                }}
+                className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#14110F] px-4 py-2 text-xs font-semibold tracking-wide text-[#D4AF63] whitespace-nowrap transition-colors hover:bg-[#2A2521] cursor-pointer"
               >
-                <span>{hasContext ? 'View or Update Enquiry Form' : 'Open Franchise Enquiry Form'}</span>
+                <span>{hasContext ? 'View or Update Enquiry Form' : 'APPLY NOW'}</span>
                 <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>

@@ -230,9 +230,16 @@ export default function App() {
       if (focusId) {
         const input = document.getElementById(focusId) as HTMLInputElement | null;
         if (input) {
+          // Focus immediately inside the user click gesture (works reliably on mobile/iOS)
+          input.focus({ preventScroll: true });
+        } else if (attempt < 25) {
+          // Wait for lazy form section to finish rendering its first input
           scrollTimerRef.current = window.setTimeout(() => {
-            input.focus({ preventScroll: true });
-          }, 350);
+            const mountedInput = document.getElementById(focusId) as HTMLInputElement | null;
+            if (mountedInput) {
+              mountedInput.focus({ preventScroll: true });
+            }
+          }, 250);
         }
       }
       return;

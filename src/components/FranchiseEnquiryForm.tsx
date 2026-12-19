@@ -703,7 +703,7 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
   const tierInfo = INVESTMENT_DATA[values.preferredTier];
 
   return (
-    <section id="enquiry-form" className="bg-[#FAF8F5]">
+    <section id="enquiry-form" className="scroll-mt-20 bg-[#FAF8F5]">
       <div className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Left Guidance + Dynamic Tier & Space Reference Column */}
@@ -1213,7 +1213,7 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
                         aria-invalid={Boolean(fieldErrors.name)}
                         aria-describedby={fieldErrors.name ? 'err-name' : undefined}
                         placeholder="Applicant or firm name"
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF63]/45"
                       />
                       {fieldErrors.name && (
                         <p id="err-name" role="alert" className="mt-1 text-xs text-[#7C1D26]">

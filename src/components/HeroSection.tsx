@@ -37,28 +37,28 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               criteria, showroom specifications and enquiry guidance in India.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={() => {
-                  trackEvent('cta_click', { target: 'explore_franchise_info', placement: 'hero' });
-                  onExploreInformation();
-                }}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg bg-[#D4AF63] px-6 py-3 text-sm font-semibold text-[#14110F] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E0BE78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
-              >
-                <span>Explore Franchise Information</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
               <button
                 type="button"
                 onClick={() => {
                   trackEvent('cta_click', { target: 'apply_now', placement: 'hero' });
                   onApplyNow();
                 }}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg border border-[#D4AF63] bg-[#1E1A17] px-5 py-3 text-sm font-semibold text-[#D4AF63] whitespace-nowrap shrink-0 transition-colors hover:bg-[#2A241E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] cursor-pointer"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-[#D4AF63] px-7 py-3 text-sm font-bold tracking-wide text-[#14110F] whitespace-nowrap shrink-0 shadow-lg shadow-[#D4AF63]/20 transition-all hover:bg-[#E0BE78] hover:shadow-[#D4AF63]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] sm:w-auto cursor-pointer"
               >
                 <span>APPLY NOW</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  trackEvent('cta_click', { target: 'explore_franchise_info', placement: 'hero' });
+                  onExploreInformation();
+                }}
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-[#D4AF63]/65 bg-[#1E1A17] px-5 py-3 text-sm font-semibold text-[#F3E9D2] whitespace-nowrap shrink-0 transition-colors hover:border-[#D4AF63] hover:bg-[#2A241E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF63] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] sm:w-auto cursor-pointer"
+              >
+                <span>Explore Franchise Information</span>
               </button>
 
               <button
@@ -67,7 +67,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   trackEvent('cta_click', { target: 'ai_assistant', placement: 'hero' });
                   onJumpToAssistant();
                 }}
-                className="inline-flex min-h-[46px] items-center rounded-lg border border-[#453B33] px-5 py-2.5 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:border-[#D4AF63] hover:text-[#D4AF63] transition-colors cursor-pointer"
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg border border-[#453B33] px-5 py-2.5 text-sm font-semibold text-white whitespace-nowrap shrink-0 hover:border-[#D4AF63] hover:text-[#D4AF63] transition-colors sm:w-auto cursor-pointer"
               >
                 Ask AI Enquiry Assistant
               </button>
