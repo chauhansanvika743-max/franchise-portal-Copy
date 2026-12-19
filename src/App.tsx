@@ -5,6 +5,7 @@ import {
   EnquiryAssistant,
   type AssistantApplicantContext,
 } from './components/EnquiryAssistant';
+import { FranchiseEnquiryForm } from './components/FranchiseEnquiryForm';
 import { SeoHeadSync, type PrivatePortalMode } from './components/SeoHeadSync';
 import { WelcomeModal } from './components/WelcomeModal';
 import type { TierKey } from './components/InvestmentSection';
@@ -40,11 +41,6 @@ const RequirementsSection = lazy(() =>
 const GovernanceSection = lazy(() =>
   import('./components/GovernanceSection').then((m) => ({
     default: m.GovernanceSection,
-  }))
-);
-const FranchiseEnquiryForm = lazy(() =>
-  import('./components/FranchiseEnquiryForm').then((m) => ({
-    default: m.FranchiseEnquiryForm,
   }))
 );
 const AuthorityGuideView = lazy(() =>
@@ -357,6 +353,12 @@ export default function App() {
               onJumpToAssistant={jumpToAssistant}
               onApplyNow={() => handleApplyNow()}
             />
+            <FranchiseEnquiryForm
+              onContextUpdate={setApplicantContext}
+              selectedTier={selectedTier}
+              onTierChange={setSelectedTier}
+              onNavigate={navigate}
+            />
             <EnquiryAssistant
               applicantContext={applicantContext}
               onJumpToEnquiryForm={scrollToEnquiryForm}
@@ -370,12 +372,6 @@ export default function App() {
               />
               <RequirementsSection />
               <GovernanceSection />
-              <FranchiseEnquiryForm
-                onContextUpdate={setApplicantContext}
-                selectedTier={selectedTier}
-                onTierChange={setSelectedTier}
-                onNavigate={navigate}
-              />
             </Suspense>
           </>
         )}

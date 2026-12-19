@@ -703,170 +703,24 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
   const tierInfo = INVESTMENT_DATA[values.preferredTier];
 
   return (
-    <section id="enquiry-form" className="scroll-mt-20 bg-[#FAF8F5]">
-      <div className="mx-auto max-w-6xl px-6 py-16">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* Left Guidance + Dynamic Tier & Space Reference Column */}
-          <div className="lg:col-span-5 flex flex-col gap-6">
-            <div>
-              <p className="text-sm font-semibold text-[#8A6522]">
-                Preliminary Franchise Application
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#14110F] sm:text-4xl text-balance">
-                Submit Your Capital &amp; Property Readiness Profile
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#4A433D]">
-                Select your target market tier to inspect verified Tier 1 capital figures and Tier 1
-                / Tier 2 showroom specifications, then complete all applicant and commercial site
-                particulars below.
-              </p>
-            </div>
+    <section id="enquiry-form" className="scroll-mt-20 border-b border-[#E6DFD1] bg-[#FAF8F5]">
+      <div className="mx-auto max-w-6xl px-6 py-12 sm:py-16">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6522]">
+            Preliminary Franchise Application
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#14110F] sm:text-4xl text-balance">
+            Franchise Enquiry Form
+          </h2>
+          <p className="mt-2 text-sm text-[#575049]">
+            Enter your contact and enquiry details below to submit your application.
+          </p>
+        </div>
 
-            {/* Selected Tier Capital Summary inside Application Area */}
-            <div className="rounded-xl border border-[#E6DFD1] bg-white p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD1] pb-3">
-                <div>
-                  <p className="text-xs font-semibold text-[#8A6522]">
-                    {tierInfo.tier} Capital Reference
-                  </p>
-                  <p className="text-xs text-[#575049]">
-                    {tierInfo.available
-                      ? 'Supplied approximate breakdown'
-                      : 'Pending verified confirmation'}
-                  </p>
-                </div>
-                <span className="rounded-md bg-[#14110F] px-3 py-1 text-xs font-semibold text-[#D4AF63]">
-                  {tierInfo.totalApproximate}
-                </span>
-              </div>
-
-              {tierInfo.available ? (
-                <>
-                  <ul className="space-y-1.5 text-xs">
-                    {tierInfo.rows.map((row) => (
-                      <li key={row.label} className="flex items-center justify-between gap-2">
-                        <span className="text-[#4A433D]">{row.label}</span>
-                        <span className="font-mono font-medium text-[#14110F] tabular-nums">
-                          {row.amount}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="rounded-lg border border-[#D4AF63]/70 bg-[#FAF5EA] p-3 text-[11px] leading-relaxed text-[#3A342F]">
-                    <p className="font-semibold text-[#14110F]">
-                      Listed Sum: {tierInfo.calculatedComponentTotal} vs. Document Stated:{' '}
-                      {tierInfo.totalApproximate}
-                    </p>
-                    <p className="mt-1">
-                      {tierInfo.discrepancyNotice}
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#4A433D]">
-                  <p className="font-semibold text-[#14110F]">
-                    {tierInfo.tier} Investment: To be confirmed
-                  </p>
-                  <p className="mt-1">{tierInfo.feeSecurityNote}</p>
-                </div>
-              )}
-
-              <div className="flex items-start gap-2 rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3 text-[11px] leading-relaxed text-[#4A433D]">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6522]" aria-hidden="true" />
-                <span>{FEE_AND_SECURITY_DISTINCTION}</span>
-              </div>
-            </div>
-
-            {/* Tier 1 & Tier 2 Space Summary + Flag */}
-            <div className="rounded-xl border border-[#E6DFD1] bg-white p-5 space-y-3">
-              <p className="text-xs font-semibold text-[#8A6522]">
-                Supplied Showroom &amp; Workshop Specs (Tier 1 &amp; 2)
-              </p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E6DFD1] text-[11px] text-[#6E655E]">
-                      <th className="py-1.5 pr-2">Spec</th>
-                      <th className="py-1.5 px-2">Tier 1</th>
-                      <th className="py-1.5 pl-2">Tier 2</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E6DFD1]/70">
-                    <tr>
-                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Frontage</td>
-                      <td className="py-1.5 px-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[0].frontage}
-                      </td>
-                      <td className="py-1.5 pl-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[1].frontage}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Depth</td>
-                      <td className="py-1.5 px-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[0].depth}
-                      </td>
-                      <td className="py-1.5 pl-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[1].depth}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Showroom</td>
-                      <td className="py-1.5 px-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[0].showroom}
-                      </td>
-                      <td className="py-1.5 pl-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[1].showroom}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1.5 pr-2 font-medium text-[#14110F]">Incl. Workshop</td>
-                      <td className="py-1.5 px-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[0].totalIncludingWorkshop}
-                      </td>
-                      <td className="py-1.5 pl-2 font-mono text-[11px]">
-                        {SPACE_REQUIREMENTS[1].totalIncludingWorkshop}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex items-start gap-2 rounded-lg border border-[#D4AF63]/60 bg-[#FAF5EA] p-2.5 text-[11px] leading-relaxed text-[#4A433D]">
-                <AlertTriangle
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6522]"
-                  aria-hidden="true"
-                />
-                <span>{SPACE_INCONSISTENCY_ADVISORY}</span>
-              </div>
-            </div>
-
-            {/* Privacy & Official Verification Notice */}
-            <div className="rounded-xl border border-[#E6DFD1] bg-white p-5">
-              <div className="flex items-start gap-3">
-                <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#8A6522]" aria-hidden="true" />
-                <div className="text-xs leading-relaxed text-[#4A433D] space-y-2">
-                  <p className="font-semibold text-[#14110F]">
-                    Privacy, Data Security &amp; Official Notice
-                  </p>
-                  <p>
-                    This preliminary enquiry prepares your readiness profile inside this independent
-                    portal only. No fees or payments are collected, and submission does not
-                    constitute official company approval or showroom allotment.
-                  </p>
-                  <p>
-                    Your contact records are stored privately in Supabase PostgreSQL (never sold or
-                    exposed publicly). Please verify all commercial commitments directly with the
-                    franchisor before leasing property or remitting funds.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Form or Confirmation Receipt */}
-          <div className="lg:col-span-7">
-            <div className="rounded-xl border border-[#E6DFD1] bg-white p-6 sm:p-8">
-              {receipt ? (
+        {/* Form or Confirmation Receipt — Always First on Mobile, Tablet & Desktop */}
+        <div className="mx-auto mt-8 max-w-3xl">
+          <div className="rounded-xl border border-[#E6DFD1] bg-white p-6 shadow-sm sm:p-8">
+            {receipt ? (
                 <div role="status" className="space-y-6">
                   <div className="flex items-start gap-3 border-b border-[#E6DFD1] pb-5">
                     <CheckCircle2
@@ -1142,7 +996,124 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
                     />
                   </div>
 
-                  {/* Interactive Tier Selector */}
+                  {/* Applicant Name & Mobile */}
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="enquiry-name"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Full Name <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <input
+                        id="enquiry-name"
+                        type="text"
+                        required
+                        autoComplete="name"
+                        value={values.name}
+                        onChange={(e) => updateField('name', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        aria-describedby={fieldErrors.name ? 'err-name' : undefined}
+                        placeholder="Applicant or firm name"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF63]/45"
+                      />
+                      {fieldErrors.name && (
+                        <p id="err-name" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="enquiry-mobile"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Mobile Number <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <input
+                        id="enquiry-mobile"
+                        type="tel"
+                        required
+                        autoComplete="tel"
+                        value={values.mobile}
+                        onChange={(e) => updateField('mobile', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.mobile)}
+                        aria-describedby={fieldErrors.mobile ? 'err-mobile' : undefined}
+                        placeholder="10-digit Indian mobile number"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF63]/35"
+                      />
+                      {fieldErrors.mobile && (
+                        <p id="err-mobile" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.mobile}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Email Address & Investment Capacity */}
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="enquiry-email"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Email Address <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <input
+                        id="enquiry-email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={values.email}
+                        onChange={(e) => updateField('email', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={fieldErrors.email ? 'err-email' : undefined}
+                        placeholder="name@example.com"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF63]/35"
+                      />
+                      {fieldErrors.email && (
+                        <p id="err-email" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.email}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="enquiry-capacity"
+                        className="block text-xs font-semibold text-[#14110F]"
+                      >
+                        Investment Capacity <span className="text-[#7C1D26]">*</span>
+                      </label>
+                      <input
+                        id="enquiry-capacity"
+                        type="text"
+                        required
+                        list="investment-capacity-datalist"
+                        value={values.investmentCapacity}
+                        onChange={(e) => updateField('investmentCapacity', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.investmentCapacity)}
+                        aria-describedby={
+                          fieldErrors.investmentCapacity ? 'err-capacity' : undefined
+                        }
+                        placeholder="e.g. ₹7.5 Crore / Self-funded + Finance"
+                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF63]/35"
+                      />
+                      <datalist id="investment-capacity-datalist">
+                        {INVESTMENT_CAPACITY_PRESETS.map((opt) => (
+                          <option key={opt} value={opt} />
+                        ))}
+                      </datalist>
+                      {fieldErrors.investmentCapacity && (
+                        <p id="err-capacity" role="alert" className="mt-1 text-xs text-[#7C1D26]">
+                          {fieldErrors.investmentCapacity}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Interactive Tier Selector (kept inside form in logical order) */}
                   <div>
                     <span className="block text-xs font-semibold text-[#14110F]">
                       Preferred Tier <span className="text-[#7C1D26]">*</span>
@@ -1192,123 +1163,6 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
                         {fieldErrors.preferredTier}
                       </p>
                     )}
-                  </div>
-
-                  {/* Applicant Name & Mobile */}
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="enquiry-name"
-                        className="block text-xs font-semibold text-[#14110F]"
-                      >
-                        Full Name <span className="text-[#7C1D26]">*</span>
-                      </label>
-                      <input
-                        id="enquiry-name"
-                        type="text"
-                        required
-                        autoComplete="name"
-                        value={values.name}
-                        onChange={(e) => updateField('name', e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.name)}
-                        aria-describedby={fieldErrors.name ? 'err-name' : undefined}
-                        placeholder="Applicant or firm name"
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF63]/45"
-                      />
-                      {fieldErrors.name && (
-                        <p id="err-name" role="alert" className="mt-1 text-xs text-[#7C1D26]">
-                          {fieldErrors.name}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="enquiry-mobile"
-                        className="block text-xs font-semibold text-[#14110F]"
-                      >
-                        Mobile Number <span className="text-[#7C1D26]">*</span>
-                      </label>
-                      <input
-                        id="enquiry-mobile"
-                        type="tel"
-                        required
-                        autoComplete="tel"
-                        value={values.mobile}
-                        onChange={(e) => updateField('mobile', e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.mobile)}
-                        aria-describedby={fieldErrors.mobile ? 'err-mobile' : undefined}
-                        placeholder="10-digit Indian mobile number"
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
-                      />
-                      {fieldErrors.mobile && (
-                        <p id="err-mobile" role="alert" className="mt-1 text-xs text-[#7C1D26]">
-                          {fieldErrors.mobile}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Email & Investment Capacity */}
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="enquiry-email"
-                        className="block text-xs font-semibold text-[#14110F]"
-                      >
-                        Email <span className="text-[#7C1D26]">*</span>
-                      </label>
-                      <input
-                        id="enquiry-email"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={values.email}
-                        onChange={(e) => updateField('email', e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.email)}
-                        aria-describedby={fieldErrors.email ? 'err-email' : undefined}
-                        placeholder="name@example.com"
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
-                      />
-                      {fieldErrors.email && (
-                        <p id="err-email" role="alert" className="mt-1 text-xs text-[#7C1D26]">
-                          {fieldErrors.email}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="enquiry-capacity"
-                        className="block text-xs font-semibold text-[#14110F]"
-                      >
-                        Investment Capacity <span className="text-[#7C1D26]">*</span>
-                      </label>
-                      <input
-                        id="enquiry-capacity"
-                        type="text"
-                        required
-                        list="investment-capacity-datalist"
-                        value={values.investmentCapacity}
-                        onChange={(e) => updateField('investmentCapacity', e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.investmentCapacity)}
-                        aria-describedby={
-                          fieldErrors.investmentCapacity ? 'err-capacity' : undefined
-                        }
-                        placeholder="e.g. ₹7.5 Crore / Self-funded + Finance"
-                        className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#D8CFC0] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#14110F] placeholder:text-[#8A8076] focus:border-[#8A6522] focus:bg-white focus:outline-none"
-                      />
-                      <datalist id="investment-capacity-datalist">
-                        {INVESTMENT_CAPACITY_PRESETS.map((opt) => (
-                          <option key={opt} value={opt} />
-                        ))}
-                      </datalist>
-                      {fieldErrors.investmentCapacity && (
-                        <p id="err-capacity" role="alert" className="mt-1 text-xs text-[#7C1D26]">
-                          {fieldErrors.investmentCapacity}
-                        </p>
-                      )}
-                    </div>
                   </div>
 
                   {/* Preferred City & State */}
@@ -1640,6 +1494,146 @@ async function classifyTransportError(err: unknown, flow: 'enquiry' | 'upload'):
                   </button>
                 </form>
               )}
+          </div>
+        </div>
+
+        {/* Supporting Investment, Showroom & Privacy Reference Cards (Placed Below Form) */}
+        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Selected Tier Capital Summary */}
+          <div className="rounded-xl border border-[#E6DFD1] bg-white p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E6DFD1] pb-3">
+              <div>
+                <p className="text-xs font-semibold text-[#8A6522]">
+                  {tierInfo.tier} Capital Reference
+                </p>
+                <p className="text-xs text-[#575049]">
+                  {tierInfo.available
+                    ? 'Supplied approximate breakdown'
+                    : 'Pending verified confirmation'}
+                </p>
+              </div>
+              <span className="rounded-md bg-[#14110F] px-3 py-1 text-xs font-semibold text-[#D4AF63]">
+                {tierInfo.totalApproximate}
+              </span>
+            </div>
+
+            {tierInfo.available ? (
+              <>
+                <ul className="space-y-1.5 text-xs">
+                  {tierInfo.rows.map((row) => (
+                    <li key={row.label} className="flex items-center justify-between gap-2">
+                      <span className="text-[#4A433D]">{row.label}</span>
+                      <span className="font-mono font-medium text-[#14110F] tabular-nums">
+                        {row.amount}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="rounded-lg border border-[#D4AF63]/70 bg-[#FAF5EA] p-3 text-[11px] leading-relaxed text-[#3A342F]">
+                  <p className="font-semibold text-[#14110F]">
+                    Listed Sum: {tierInfo.calculatedComponentTotal} vs. Document Stated:{' '}
+                    {tierInfo.totalApproximate}
+                  </p>
+                  <p className="mt-1">{tierInfo.discrepancyNotice}</p>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#4A433D]">
+                <p className="font-semibold text-[#14110F]">
+                  {tierInfo.tier} Investment: To be confirmed
+                </p>
+                <p className="mt-1">{tierInfo.feeSecurityNote}</p>
+              </div>
+            )}
+
+            <div className="flex items-start gap-2 rounded-lg border border-[#E6DFD1] bg-[#FAF8F5] p-3 text-[11px] leading-relaxed text-[#4A433D]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6522]" aria-hidden="true" />
+              <span>{FEE_AND_SECURITY_DISTINCTION}</span>
+            </div>
+          </div>
+
+          {/* Tier 1 & Tier 2 Space Summary + Flag */}
+          <div className="rounded-xl border border-[#E6DFD1] bg-white p-5 space-y-3">
+            <p className="text-xs font-semibold text-[#8A6522]">
+              Supplied Showroom &amp; Workshop Specs (Tier 1 &amp; 2)
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E6DFD1] text-[11px] text-[#6E655E]">
+                    <th className="py-1.5 pr-2">Spec</th>
+                    <th className="py-1.5 px-2">Tier 1</th>
+                    <th className="py-1.5 pl-2">Tier 2</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6DFD1]/70">
+                  <tr>
+                    <td className="py-1.5 pr-2 font-medium text-[#14110F]">Frontage</td>
+                    <td className="py-1.5 px-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[0].frontage}
+                    </td>
+                    <td className="py-1.5 pl-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[1].frontage}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-1.5 pr-2 font-medium text-[#14110F]">Depth</td>
+                    <td className="py-1.5 px-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[0].depth}
+                    </td>
+                    <td className="py-1.5 pl-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[1].depth}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-1.5 pr-2 font-medium text-[#14110F]">Showroom</td>
+                    <td className="py-1.5 px-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[0].showroom}
+                    </td>
+                    <td className="py-1.5 pl-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[1].showroom}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-1.5 pr-2 font-medium text-[#14110F]">Incl. Workshop</td>
+                    <td className="py-1.5 px-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[0].totalIncludingWorkshop}
+                    </td>
+                    <td className="py-1.5 pl-2 font-mono text-[11px]">
+                      {SPACE_REQUIREMENTS[1].totalIncludingWorkshop}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-start gap-2 rounded-lg border border-[#D4AF63]/60 bg-[#FAF5EA] p-2.5 text-[11px] leading-relaxed text-[#4A433D]">
+              <AlertTriangle
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6522]"
+                aria-hidden="true"
+              />
+              <span>{SPACE_INCONSISTENCY_ADVISORY}</span>
+            </div>
+          </div>
+
+          {/* Privacy & Official Verification Notice */}
+          <div className="rounded-xl border border-[#E6DFD1] bg-white p-5">
+            <div className="flex items-start gap-3">
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#8A6522]" aria-hidden="true" />
+              <div className="space-y-2 text-xs leading-relaxed text-[#4A433D]">
+                <p className="font-semibold text-[#14110F]">
+                  Privacy, Data Security &amp; Official Notice
+                </p>
+                <p>
+                  This preliminary enquiry prepares your readiness profile inside this independent
+                  portal only. No fees or payments are collected, and submission does not constitute
+                  official company approval or showroom allotment.
+                </p>
+                <p>
+                  Your contact records are stored privately in Supabase PostgreSQL (never sold or
+                  exposed publicly). Please verify all commercial commitments directly with the
+                  franchisor before leasing property or remitting funds.
+                </p>
+              </div>
             </div>
           </div>
         </div>
